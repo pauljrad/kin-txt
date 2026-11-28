@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#000; overflow:hidden; }
+    canvas { display:block; touch-action:none; cursor:grab; }
+    canvas.dragging { cursor:grabbing; }
+    #tooltip {
+      display:none;
+      position:fixed;
+      background:rgba(0,0,0,0.88);
+      color:#fff;
+      font-family:-apple-system,sans-serif;
+      font-size:12px;
+      letter-spacing:0.1em;
+      text-transform:uppercase;
+      padding:5px 11px;
+      border:1px solid rgba(255,255,255,0.18);
+      border-radius:4px;
+      pointer-events:none;
+      white-space:nowrap;
+      z-index:999;
+    }
+    #tooltip b { font-weight:600; }
+    #tooltip span {
+      display:block;
+      margin-top:2px;
+      font-size:9px;
+      letter-spacing:0.16em;
+      opacity:0.45;
+    }
+  </style>
+</head>
+<body>
+<canvas id="g"></canvas>
+<div id="tooltip"></div>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+(function(){
+  'use strict';
+
+  /* ── Data sources. Local copies first (bundled in /public), CDN as fallback. ── */
+  var REGION_URLS = ['/regions-admin1.json',
+                     'https://orbit-nine-rho.vercel.app/regions-admin1.json'];
+
+  /* Coastline detail ladder. d3 projects every vertex you hand it whether or not
+     it lands on the canvas, so vertex count *is* the frame budget: 110m is ~6k
+     and draws in ~7ms, 50m is ~100k and costs ~180ms — which is why the globe
+     used to stutter at every zoom. Each rung is loaded only once the zoom
+     approaches it, and only the polygons on screen are drawn. */
+  var LAYERS = [
+    { name:'110m', from: 0,   verts:'~6k',
+      urls:['/countries-110m.json', 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'] },
+    { name:'mid',  from: 3,   verts:'~31k',
+      urls:['/countries-mid.json',  'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json'] },
+    { name:'50m',  from: 7,   verts:'~100k',
+      urls:['/countries-50m.json',  'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json'] }
+  ];
+
+  /* ── Zoom tiers, in multiples of "globe fits the screen" ── */
+  var REGION_START = 2.6;   // regions start fading in
+  var REGION_FULL  = 4.0;   // regions fully replace countries
+  /* Past this zoom the coastline is taken from the admin-1 regions themselves.
+     They are 10m — finer than any country rung — and, being the same shapes the
+     colour is painted from, the colour lands exactly inside the coast rather
+     than being chopped into fragments by a coarser one.
+
+     It only starts this far in because the cost follows the detail genuinely on
+     screen rather than the zoom: about 19,000 vertices anywhere between zoom 6
+     and 12, which is 60-110ms a frame however the projection is tuned. By 16
+     the neighbouring regions have finally culled away and it is ~4,000. */
+  var LAND_FROM_REGIONS = 16.0;
+  var BORDER_START = 1.4;   // country outlines start fading in
+  var BORDER_FULL  = 2.6;
+  var ZOOM_MIN = 0.55, ZOOM_MAX = 12;
+
+  /* No single country or admin-1 region covers more than ~0.42 sr (Russia).
+     Anything bigger means the polygon is being read inside-out — see sane(). */
+  var MAX_UNIT_AREA = 2.0;
+  var MAX_SHAPES    = 4000; // hard ceiling on shapes drawn in one pass
+  var TAU = Math.PI * 2, HALF_PI = Math.PI / 2;
+
+  var LAND = '#ffffff', OCEAN = '#000000';
+  /* One accent against a black-and-white map. Painted near-opaque rather than
+     as a translucent wash: 55% orange over white land muddies into peach, and
+     across a continent that reads as a smear rather than as a mark. */
+  var LIT = '#ff6a00', SEL = '#ffd400';
+
+  var c = document.getElementById('g');
+  var ctx = c.getContext('2d');
+  var tip = document.getElementById('tooltip');
+
+  var HOME_ROT = [0, -25];       // the tilt the globe opens on
+  var W = 0, H = 0, base = 1, scale = 0, rot = HOME_ROT.slice(), vel = [0, 0];
+  /* Adaptive-resampling threshold. d3's default of 0.3 costs ~2x per frame over
+     2 with no visible difference on data this dense — and 0, which disables
+     resampling, is slower still because it takes a different code path. */
+  var PRECISION_NEAR = 2;
+  var proj = d3.geoOrthographic().precision(PRECISION_NEAR);
+  var gpath = d3.geoPath(proj, ctx);
+
+  var countries = [], regions = [];
+  var regionState = 'idle';            // idle | loading | ready | failed
+
+  var pins = [], litRegions = [];
+  /* Which year lit each place, keyed by country id and by region index. A place
+     visited more than once takes its most recent year, so the newest visit is
+     the one you see. */
+  var litCountryYear = {}, litRegionYear = {};
+  /* Where each photo landed: the region and country it resolved to, by photo
+     id. Built while the lit sets are, so it costs no extra hit-testing — and it
+     answers both "are there photos here" on a tap and "where was this" in the
+     viewer. */
+  var pinPlace = {};
+  var activeYears = null;   // null = show every year
+  var yearColours = {};     // year -> colour chosen by whoever owns the globe
+  var hover = null, selected = null, selectTimer = null;
+
+  var spinning = true, dragging = false;
+  var lm = [0,0], lt = [0,0], dragDist = 0;
+  var hadMultiTouch = false, touchStart = 0, lastHover = 0;
+  var lastTier = null, lastLevel = -1;
+
+  /* ── Messaging ── */
+  function post(o){
+    var s = JSON.stringify(o);
+    try{ if(window.ReactNativeWebView) window.ReactNativeWebView.postMessage(s); }catch(e){}
+    try{ if(window.parent !== window) window.parent.postMessage(s,'*'); }catch(e){}
+  }
+
+  window.addEventListener('message', function(e){
+    if(e.source !== window.parent || e.origin !== location.origin || typeof e.data !== 'string') return;
+    try{
+      var msg = JSON.parse(e.data);
+      switch(msg.type){
+        case 'newsCountries': newsCountries = Array.isArray(msg.names) ? msg.names : []; for(var i=0;i<LAYERS.length;i++) LAYERS[i].lit=null; invalidate(); break;
+        case 'flyTo':        window.globeAPI.flyTo(msg.lat, msg.lon, msg.radius); break;
+        case 'addPins':      window.globeAPI.addPins(msg.data); break;
+        case 'setAutoRotate':window.globeAPI.setAutoRotate(msg.enabled); break;
+        case 'resetView':   window.globeAPI.resetView(); break;
+        case 'setYearFilter':  window.globeAPI.setYearFilter(msg.years); break;
+        case 'setYearColours': window.globeAPI.setYearColours(msg.colours); break;
+        case 'updateUserLocation': case 'loadGeoJSON': break;
+      }
+    }catch(err){}
+  });
+
+  /* ── Geometry hygiene ──────────────────────────────────────────────────────
+     d3 treats a GeoJSON polygon as a polygon *on a sphere*: the interior is
+     whatever lies to the left of the ring. A clockwise exterior ring is
+     therefore read as "the entire planet except this shape" — which is what
+     paints the whole globe orange. Reverse those rings; if a feature is still
+     absurdly large afterwards, refuse to draw it at all.                     */
+  function flipRings(geom){
+    var polys = geom.type === 'Polygon' ? [geom.coordinates]
+              : geom.type === 'MultiPolygon' ? geom.coordinates : null;
+    if(!polys) return;
+    for(var i=0;i<polys.length;i++)
+      for(var j=0;j<polys[i].length;j++) polys[i][j].reverse();
+  }
+
+  function sane(f){
+    if(!f || !f.geometry) return null;
+    if(f._ok === undefined){
+      var a = NaN;
+      try{ a = d3.geoArea(f); }catch(e){}
+      if(a > MAX_UNIT_AREA){
+        flipRings(f.geometry);
+        try{ a = d3.geoArea(f); }catch(e){ a = NaN; }
+      }
+      f._ok = (a > 0 && a <= MAX_UNIT_AREA);
+    }
+    return f._ok ? f : null;
+  }
+
+  /* Every feature carries a bounding cap: centroid + angular radius. Culling and
+     hit-testing reject against the cap first, which is orders of magnitude
+     cheaper than walking every ring with geoContains.
+
+     The region file ships its caps precomputed (properties x/y/r) — deriving
+     them here costs ~3.9s for 4,589 features, reading them costs nothing. */
+  function cap(f){
+    var p = f.properties;
+    /* A baked radius of pi means the build could not bound the shape. Those are
+       worth recomputing here rather than treating as always-visible: an
+       unbounded cap makes the shape a candidate for every click, and testing
+       Russia's outline nine times is what made clicking the open ocean slow. */
+    if(p && typeof p.r === 'number' && p.r < 3){ f._c = [p.x, p.y]; f._r = p.r; return; }
+
+    /* A lon/lat box over the exterior rings. d3.geoBounds + geoCentroid are
+       exact but cost ~0.6ms per feature, which is seconds across a whole
+       dataset; this is a scan of the coordinates. The cap only has to *contain*
+       the shape — over-estimating costs a wasted draw, never a missing one. */
+    var g = f.geometry;
+    var polys = !g ? null
+              : g.type === 'MultiPolygon' ? g.coordinates
+              : g.type === 'Polygon' ? [g.coordinates] : null;
+    if(!polys || !polys.length){ f._c = [0,0]; f._r = Math.PI; return; }
+
+    var minLat = 90, maxLat = -90, a, i, ring, q;
+    /* Longitude has to be measured on a circle, not a line: Russia, Fiji and
+       Alaska have vertices at both +179 and -179, and a plain min/max reads
+       them as spanning the entire planet. Mark the degrees each shape occupies,
+       then take the complement of its widest empty gap — that is the real
+       longitude span, wherever it happens to sit. */
+    var bins = new Uint8Array(360), any = false;
+    for(a=0;a<polys.length;a++){
+      ring = polys[a][0];
+      if(!ring) continue;
+      for(i=0;i<ring.length;i++){
+        q = ring[i];
+        var b = Math.floor(q[0] + 180);
+        if(b < 0) b = 0; else if(b > 359) b = 359;
+        bins[b] = 1; any = true;
+        if(q[1] < minLat) minLat = q[1];
+        if(q[1] > maxLat) maxLat = q[1];
+      }
+    }
+    if(!any){ f._c = [0,0]; f._r = Math.PI; return; }
+
+    var bestStart = -1, bestLen = 0, run = 0, start = -1;
+    for(i=0;i<720;i++){                 // two laps, so a gap straddling ±180 is seen
+      if(!bins[i % 360]){
+        if(run === 0) start = i;
+        run++;
+        if(run > bestLen && run < 360){ bestLen = run; bestStart = start; }
+      } else run = 0;
+    }
+    var minLon, maxLon;
+    if(bestLen <= 0){ minLon = -180; maxLon = 180; }        // occupies every degree
+    else {
+      minLon = ((bestStart + bestLen) % 360) - 180;         // first degree past the gap
+      maxLon = minLon + (360 - bestLen);                    // left unwrapped on purpose
+    }
+    if(maxLon - minLon > 180){ f._c = [0,0]; f._r = Math.PI; return; }
+    var midLon = (minLon+maxLon)/2, midLat = (minLat+maxLat)/2;
+    if(midLon > 180) midLon -= 360; else if(midLon < -180) midLon += 360;
+    f._c = [midLon, midLat];
+    var probes = [[minLon,minLat],[minLon,maxLat],[maxLon,minLat],[maxLon,maxLat],
+                  [midLon,minLat],[midLon,maxLat],[minLon,midLat],[maxLon,midLat]];
+    var r = 0;
+    for(i=0;i<8;i++) r = Math.max(r, d3.geoDistance(f._c, probes[i]));
+    f._r = r + 0.02;
+  }
+
+  var RAD = Math.PI / 180;
+
+  /* d3.geoDistance builds a stream per call — ~7us each, which is 30ms across
+     the region set on every frame and every click. The cap test only needs a
+     great-circle angle, so cache the centroid's trig and do it inline. */
+  function trig(f){
+    f._sy = Math.sin(f._c[1] * RAD);
+    f._cy = Math.cos(f._c[1] * RAD);
+    f._lo = f._c[0] * RAD;
+  }
+  function capAngle(f, sy, cy, lo){
+    var v = sy * f._sy + cy * f._cy * Math.cos(f._lo - lo);
+    return Math.acos(v > 1 ? 1 : v < -1 ? -1 : v);
+  }
+
+  function index(list){
+    for(var i=0;i<list.length;i++){ list[i]._key = i; cap(list[i]); trig(list[i]); }
+    return list;
+  }
+
+  /* Flatten a set of features into a single MultiPolygon. One geoPath call for
+     the whole set instead of one per feature: d3 sets up a clipping stream per
+     call, and that fixed cost outweighs the geometry when drawing hundreds of
+     small islands. */
+  function merge(list){
+    var coords = [], i, j, g;
+    for(i=0;i<list.length;i++){
+      g = list[i].geometry;
+      if(!g) continue;
+      if(g.type === 'Polygon') coords.push(g.coordinates);
+      else if(g.type === 'MultiPolygon')
+        for(j=0;j<g.coordinates.length;j++) coords.push(g.coordinates[j]);
+    }
+    return { type:'MultiPolygon', coordinates: coords };
+  }
+
+  /* The region file is verified clean at build time, so re-checking all 4,589
+     polygons on every load would be a second of work for nothing. Spot-check a
+     sample instead: enough to catch a corrupt or stale file, cheap enough to
+     run inline. */
+  function spotCheck(list, n){
+    if(!list.length) return true;
+    var step = Math.max(1, Math.floor(list.length / n));
+    for(var i=0;i<list.length;i+=step){
+      var a = NaN;
+      try{ a = d3.geoArea(list[i]); }catch(e){}
+      if(!(a > 0 && a <= MAX_UNIT_AREA)) return false;
+    }
+    return true;
+  }
+
+  /* ── Zoom tiers ── */
+  function ramp(v,a,b){ return v <= a ? 0 : v >= b ? 1 : (v-a)/(b-a); }
+  function level(){ return scale / base; }
+  function mix(){ return 0; }   // 0 world → 1 national
+
+  /* Push the current camera into the projection. Cheap and idempotent — call it
+     before hit-testing so picking never depends on a frame having been painted. */
+  function sync(){ proj.scale(scale).rotate(rot); }
+
+  function centre(){ return [-rot[0], -rot[1]]; }
+  function viewRadius(){
+    var half = 0.5 * Math.sqrt(W*W + H*H) / scale;
+    return half >= 1 ? HALF_PI : Math.asin(half);
+  }
+
+  /* Everything on screen right now, cheaply. */
+  function inView(list, limit){
+    var ctr = centre(), vr = viewRadius(), out = [], max = limit || MAX_SHAPES;
+    var sy = Math.sin(ctr[1]*RAD), cy = Math.cos(ctr[1]*RAD), lo = ctr[0]*RAD;
+    for(var i=0;i<list.length;i++){
+      var f = list[i], d = capAngle(f, sy, cy, lo);
+      if(d - f._r > vr) continue;
+      if(d - f._r > HALF_PI) continue;
+      var q = proj(f._c);
+      if(q){
+        var m = scale * Math.sin(Math.min(f._r, HALF_PI)) + 8;
+        if(q[0] < -m || q[0] > W+m || q[1] < -m || q[1] > H+m) continue;
+      }
+      out.push(f);
+      if(out.length >= max) break;
+    }
+    return out;
+  }
+
+  /* Coastlines sit slightly inland of reality, so a click on Rio — or a photo
+     taken on a beach — can land in the sea and match nothing. Retry on a small
+     ring around the point before giving up.
+
+     The candidate list is gathered in a single pass, widened by the tolerance,
+     and every exact test then runs against just those few shapes. Re-scanning
+     the whole set once per ring point costs ~230ms over the region layer, which
+     is exactly what a click into open ocean used to pay. */
+  function findNear(list, pt, tolDeg){
+    var tolRad = (tolDeg || 0) * RAD;
+    var sy = Math.sin(pt[1]*RAD), cy = Math.cos(pt[1]*RAD), lo = pt[0]*RAD;
+    var cands = [], i, f;
+    for(i=0;i<list.length;i++){
+      f = list[i];
+      if(capAngle(f, sy, cy, lo) <= f._r + tolRad) cands.push(f);
+    }
+    if(!cands.length) return null;
+
+    for(i=0;i<cands.length;i++){
+      try{ if(d3.geoContains(cands[i], pt)) return cands[i]; }catch(e){}
+    }
+    if(!tolRad) return null;
+
+    /* Nothing contains the point, so take whichever candidate is physically
+       closest. Probing a ring of directions instead would answer with whichever
+       direction happened to be tried first — Monaco sits 1km from France and
+       8km from Italy, and a ring probe called it Italy. */
+    var best = null, bestD = Infinity;
+    var cosLat = Math.cos(pt[1] * RAD);
+    if(cosLat < 0.05) cosLat = 0.05;
+    for(i=0;i<cands.length;i++){
+      var d = vertexDistance(cands[i], pt[0], pt[1], cosLat);
+      if(d < bestD){ bestD = d; best = cands[i]; }
+    }
+    return bestD <= tolDeg ? best : null;
+  }
+
+  /* Degrees from a point to the nearest vertex of a shape. Nearest *vertex*
+     rather than nearest edge: on coastlines this dense the difference is far
+     below the tolerance, and it avoids per-segment projection maths. */
+  function vertexDistance(f, lon, lat, cosLat){
+    var g = f.geometry;
+    var polys = !g ? null
+              : g.type === 'MultiPolygon' ? g.coordinates
+              : g.type === 'Polygon' ? [g.coordinates] : null;
+    if(!polys) return Infinity;
+    var best = Infinity, a, b, i, ring, q, dx, dy, d;
+    for(a=0;a<polys.length;a++){
+      for(b=0;b<polys[a].length;b++){
+        ring = polys[a][b];
+        for(i=0;i<ring.length;i++){
+          q = ring[i];
+          dx = (q[0] - lon) * cosLat;
+          dy = q[1] - lat;
+          d = dx*dx + dy*dy;
+          if(d < best) best = d;
+        }
+      }
+    }
+    return Math.sqrt(best);
+  }
+
+  /* A click should snap by a few screen pixels, not a fixed distance on the
+     ground — 4px is ~80km zoomed out and under 10km zoomed in. */
+  function clickTol(){ return 4 * (180/Math.PI) / scale; }
+
+  /* ── Which places have photos ── */
+
+  var byName = null;   // country name -> feature, over the sharpest rung loaded
+
+  function nameIndex(){
+    if(!byName){
+      byName = {};
+      for(var i=0;i<countries.length;i++){
+        var n = countries[i].properties && countries[i].properties.name;
+        if(n) byName[n] = countries[i];
+      }
+    }
+    return byName;
+  }
+  /* Work out, for every photo, which region and which country it sits in.
+
+     The region layer is asked first and its answer is trusted for the country
+     too, because it is the only layer that keeps small islands: Corfu is absent
+     from the 110m coastline entirely, so matching a photo taken there against
+     coastline geometry snaps it onto Albania, two kilometres across the strait,
+     and colours in the wrong country. The region layer has Corfu, and names its
+     country outright. Falls back to geometry when a name has no match — the two
+     datasets disagree on about sixty of them ("Czechia" against "Czech
+     Republic" and so on). */
+  function yearOf(p){
+    var t = p && p.taken_at;
+    if(!t) return null;
+    var y = +String(t).slice(0, 4);
+    return isFinite(y) && y > 1900 ? y : null;
+  }
+  function shown(p){
+    if(!activeYears) return true;
+    var y = yearOf(p);
+    return y !== null && !!activeYears[y];
+  }
+  function colourFor(year){
+    return (year != null && yearColours[year]) || LIT;
+  }
+  /* Every year that has a photo, newest first — the filter is built from this,
+     so it only ever offers years that exist. */
+  function yearsPresent(){
+    var seen = {}, out = [], i, y;
+    for(i=0;i<pins.length;i++){ y = yearOf(pins[i]); if(y !== null) seen[y] = 1; }
+    for(y in seen) out.push(+y);
+    return out.sort(function(a,b){ return b - a; });
+  }
+  /* photo id -> "Paris, France", for the viewer's caption. */
+  function placeNames(){
+    var out = {}, id, pl;
+    for(id in pinPlace){
+      pl = pinPlace[id];
+      var parts = [];
+      if(pl.region) parts.push(pl.region);
+      if(pl.country && pl.country !== pl.region) parts.push(pl.country);
+      if(parts.length) out[id] = parts.join(', ');
+    }
+    return out;
+  }
+
+  /* Which photos are in the place that was just tapped. */
+  function photosAt(hit){
+    var ids = [], i, pl;
+    for(i=0;i<pins.length;i++){
+      if(!shown(pins[i])) continue;
+      pl = pinPlace[pins[i].id];
+      if(!pl) continue;
+      if(hit.level === 'region' ? (pl.r !== null && pl.r === hit.feature._key)
+                                : (pl.c !== null && pl.c === hit.id)) ids.push(pins[i].id);
+    }
+    return ids;
+  }
+
+  function postCoverage(){
+    var n = 0, k;
+    for(k in litCountryYear) n++;
+    post({ type:'coverage', countries: n, regions: litRegions.length,
+           years: yearsPresent(), photos: pins.length, places: placeNames() });
+  }
+
+  function recomputeLit(){
+    invalidate();
+    litCountryYear = {};
+    litRegionYear = {};
+    litRegions = [];
+    pinPlace = {};
+    var seen = {}, i;
+    for(i=0;i<pins.length;i++){
+      var lon = +pins[i].lon, lat = +pins[i].lat;
+      if(!isFinite(lon) || !isFinite(lat)) continue;
+      var pt = [lon, lat], y = yearOf(pins[i]);
+
+      var r = regions.length ? findNear(regions, pt, 0.25) : null;
+      var c = (r && r.properties && nameIndex()[r.properties.c])
+              || findNear(countries, pt, 0.25);
+
+      /* Recorded for every photo, not just the ones currently showing, so a
+         caption does not vanish when its year is filtered out. */
+      pinPlace[pins[i].id] = {
+        r: r ? r._key : null,
+        c: c ? c.id : null,
+        region:  r ? r.properties.n : null,
+        country: (r && r.properties.c) || (c && c.properties && c.properties.name) || null
+      };
+
+      if(!shown(pins[i])) continue;
+
+      if(r){
+        if(!seen[r._key]){ seen[r._key] = 1; litRegions.push(r); }
+        if(litRegionYear[r._key] == null || (y !== null && y > litRegionYear[r._key]))
+          litRegionYear[r._key] = y;
+      }
+      if(c){
+        if(litCountryYear[c.id] == null || (y !== null && y > litCountryYear[c.id]))
+          litCountryYear[c.id] = y;
+      }
+    }
+    for(i=0;i<LAYERS.length;i++) LAYERS[i].lit = null;   // per-rung caches stale
+    postCoverage();
+  }
+
+  /* The lit countries *as this rung draws them*.
+
+     Photos are matched against the sharpest outlines available, but the map is
+     drawn from whichever rung suits the zoom — so filling the shape we matched
+     would paint 50m-detail Greece on top of a 110m coastline, and every island
+     and headland the coarse rung does not have would land in open sea. Look the
+     same countries up in the rung being drawn instead. */
+  var newsCountries = [];
+  function litOf(L){
+    if(!L.lit){
+      L.lit = [];
+      if(L.features)
+        for(var i=0;i<L.features.length;i++)
+          if(newsCountries.indexOf(L.features[i].properties.name) !== -1) L.lit.push(L.features[i]);
+    }
+    return L.lit;
+  }
+
+  /* ── Drawing ── */
+  /* Fill in year groups rather than all at once. There are only ever a handful
+     of years, so this is a handful of paths — and it is what lets one glance
+     say not just where someone has been but when. */
+  function fillByYear(list, yearOfFeature){
+    if(!list.length) return;
+    var vis = inView(list);
+    if(!vis.length) return;
+    var groups = {}, i, y;
+    for(i=0;i<vis.length;i++){
+      y = yearOfFeature(vis[i]);
+      y = (y == null ? 'none' : y);
+      (groups[y] || (groups[y] = [])).push(vis[i]);
+    }
+    for(y in groups){
+      ctx.beginPath(); gpath(merge(groups[y]));
+      ctx.fillStyle = colourFor(y === 'none' ? null : +y);
+      ctx.fill();
+    }
+  }
+
+  function accent(f, fill, stroke, width){
+    if(!f) return;
+    ctx.save();
+    ctx.beginPath(); gpath(f);
+    if(fill){ ctx.globalAlpha = fill[1]; ctx.fillStyle = fill[0]; ctx.fill(); }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke();
+    ctx.restore();
+  }
+
+  /* Detail costs what is on screen, not what the zoom is: the finest rungs run
+     20fps in the middle of the range. So the map draws coarse while it is
+     moving, where a dropped frame is obvious and a soft coastline is not, and
+     sharpens the moment it settles — which is when anyone is actually looking
+     at the shape of it. */
+  var gliding = false;
+  function moving(){
+    return dragging || spinning || gliding ||
+           (vel[0]*vel[0] + vel[1]*vel[1]) > 0.0025;
+  }
+
+  /* The most detailed rung that has loaded, that this zoom has reached, and
+     that the camera is standing still enough to afford. */
+  var CHEAP_UNTIL = 3;      // 'mid' — the finest rung that keeps up while moving
+  function layer(){
+    var lvl = level(), limit = moving() ? CHEAP_UNTIL : Infinity, best = null, i;
+    for(i=0;i<LAYERS.length;i++)
+      if(LAYERS[i].land && lvl >= LAYERS[i].from && LAYERS[i].from <= limit) best = LAYERS[i];
+    if(!best) for(i=0;i<LAYERS.length;i++) if(LAYERS[i].land){ best = LAYERS[i]; break; }
+    return best;
+  }
+
+  /* Zoomed in far enough, the admin-1 regions are the better coastline: they
+     are 10m where the finest country rung is a thinned 50m, and they are the
+     very shapes the colour is painted from, so the two cannot disagree. Only a
+     couple of dozen are ever on screen at this zoom, so it is also cheap. */
+  function landSource(L){
+    return (!moving() && regions.length && level() >= LAND_FROM_REGIONS) ? regions : L.land;
+  }
+
+  function drawLand(L){
+    if(!L) return null;
+    /* One path for all the visible land: shared borders stay seamless, and d3
+       only sets up its clipping stream once. The path is deliberately left
+       current afterwards — draw() clips the colour to it, which costs nothing
+       because the path is already built. */
+    var vis = inView(landSource(L));
+    ctx.beginPath(); gpath(merge(vis));
+    ctx.fillStyle = LAND; ctx.fill();
+    return vis;
+  }
+
+  function draw(){
+    sync();
+    ctx.clearRect(0,0,W,H);
+
+    ctx.beginPath(); gpath({type:'Sphere'});
+    ctx.fillStyle = OCEAN; ctx.fill();
+
+    var L = layer();
+    if(!L) return;
+    ensureLayers();
+    var landShapes = drawLand(L);
+
+    var t = mix();
+
+    /* The colour, clipped to the land that was just painted.
+
+       drawLand leaves its path current, so clipping to it here costs nothing —
+       no second pass over the coastline — and it makes spilling into the sea
+       impossible however far the highlight geometry and the coastline rung
+       happen to disagree. */
+    ctx.save();
+    ctx.clip();
+
+    /* One scale at a time. Fading country and region fills through each other
+       double-tints wherever they overlap, so the region reads as a darker
+       smear inside its own country for the whole of the transition. */
+    fillByYear(litOf(L), function(){ return null; });
+
+    if(hover && hover !== selected) accent(hover, null, 'rgba(255,255,255,0.85)', 1.2);
+    if(selected) accent(selected, [SEL, 0.3], 'rgba(255,212,0,0.95)', 1.4);
+    ctx.restore();
+
+    /* Borders last, so a boundary still reads across a filled country. */
+    var cb = ramp(level(), BORDER_START, BORDER_FULL);
+    if(cb > 0.012){
+      var fromRegions = landShapes && landSource(L) === regions;
+      ctx.save();
+      ctx.globalAlpha = cb * 0.34 * (fromRegions ? 1 : (1 - t * 0.4));
+      ctx.beginPath();
+      if(fromRegions){
+        /* Outline the same shapes that drew the land. A country mesh from a
+           coarser rung would sit beside this coastline rather than on it, and
+           at this zoom there are only a couple of dozen regions to stroke. */
+        for(var i=0;i<landShapes.length;i++) gpath(landShapes[i]);
+      } else if(L.mesh){
+        gpath(L.mesh);
+      }
+      ctx.strokeStyle = '#6f6f6f'; ctx.lineWidth = 0.5; ctx.stroke();
+      ctx.restore();
+    }
+
+    drawPins();
+  }
+
+  /* Pins fade in only as the map zooms past country scale. Zoomed out, the
+     filled country already says a photo is there, and a dot on top of it is
+     just noise across the whole globe. */
+  function drawPins(){
+    var a = ramp(level(), REGION_START, REGION_FULL);
+    if(!pins.length || a < 0.02) return;
+    var ctr = centre();
+    ctx.save();
+    ctx.globalAlpha = a;
+    for(var i=0;i<pins.length;i++){
+      if(!shown(pins[i])) continue;
+      var lon = +pins[i].lon, lat = +pins[i].lat;
+      if(!isFinite(lon) || !isFinite(lat)) continue;
+      if(d3.geoDistance([lon,lat], ctr) > HALF_PI - 0.02) continue;
+      var q = proj([lon,lat]); if(!q) continue;
+      ctx.beginPath(); ctx.arc(q[0], q[1], 2.6, 0, TAU);
+      ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(q[0], q[1], 1.3, 0, TAU);
+      ctx.fillStyle = colourFor(yearOf(pins[i])); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* A still globe is a still image. Redrawing it sixty times a second costs a
+     phone battery for nothing — and it is exactly when the map is standing
+     still that it is drawing its most expensive rung. */
+  var dirty = true, wasMoving = false;
+  function invalidate(){ dirty = true; }
+
+  function loop(){
+    if(spinning){
+      rot[0] += 0.12;
+    } else {
+      var speed = Math.sqrt(vel[0]*vel[0] + vel[1]*vel[1]);
+      if(speed > 0.05){
+        var sens = 120/scale;
+        rot[0] += vel[0]*sens; rot[1] -= vel[1]*sens;
+        rot[1] = Math.max(-90, Math.min(90, rot[1]));
+        vel[0] *= 0.88; vel[1] *= 0.88;
+      }
+    }
+    var m = moving();
+    if(m !== wasMoving){ wasMoving = m; dirty = true; }  // settle: redraw sharp
+    if(m || dirty){ dirty = false; draw(); }
+    requestAnimationFrame(loop);
+  }
+
+  /* ── Picking ── */
+  function onGlobe(px, py){
+    var dx = px - W/2, dy = py - H/2;
+    return dx*dx + dy*dy <= scale*scale;
+  }
+
+  function pickPin(px, py){
+    sync();
+    var best = null, bd = 15*15;
+    for(var i=0;i<pins.length;i++){
+      var lon = +pins[i].lon, lat = +pins[i].lat;
+      if(!isFinite(lon) || !isFinite(lat)) continue;
+      var q = proj([lon,lat]); if(!q) continue;
+      var dx = q[0]-px, dy = q[1]-py, d = dx*dx + dy*dy;
+      if(d < bd){ bd = d; best = pins[i]; }
+    }
+    return best;
+  }
+
+  /* Returns {feature, level, name, sub, id, lon, lat} or null. Purely local —
+     no network call, so it resolves on the same frame as the click. */
+  function pick(px, py){
+    sync();
+    if(!onGlobe(px, py)) return null;
+    var ll = proj.invert([px, py]);
+    if(!ll || !isFinite(ll[0]) || !isFinite(ll[1])) return null;
+
+    var tol = clickTol();
+    if(mix() >= 0.5){
+      loadRegions();
+      var r = regions.length ? findNear(regions, ll, tol) : null;
+      if(r) return { feature:r, level:'region', id:r.id,
+                     name:r.properties.n, sub:r.properties.c, lon:ll[0], lat:ll[1] };
+    }
+    var f = findNear(countries, ll, tol);
+    if(f) return { feature:f, level:'country', id:f.id,
+                   name:(f.properties && f.properties.name) || String(f.id),
+                   sub:'', lon:ll[0], lat:ll[1] };
+    return null;
+  }
+
+  function select(f){
+    invalidate();
+    selected = f || null;
+    clearTimeout(selectTimer);
+    if(f) selectTimer = setTimeout(function(){ selected = null; }, 4500);
+  }
+
+  function showTip(hit, px, py){
+    tip.innerHTML = '<b></b>';
+    tip.firstChild.textContent = hit.name;
+    if(hit.sub && hit.sub !== hit.name){
+      var s = document.createElement('span');
+      s.textContent = hit.sub;
+      tip.appendChild(s);
+    }
+    tip.style.display = 'block';
+    var w = tip.offsetWidth || 120, h = tip.offsetHeight || 24;
+    tip.style.left = Math.max(6, Math.min(px + 14, W - w - 6)) + 'px';
+    tip.style.top  = Math.max(6, py - h - 12) + 'px';
+  }
+  function hideTip(){ tip.style.display = 'none'; }
+
+  function handleHover(px, py){
+    var now = Date.now();
+    /* Picking costs a few ms, more over an archipelago. Hover does not need to
+       run faster than the eye tracks it. */
+    if(now - lastHover < 70) return;
+    lastHover = now;
+    var hit = pick(px, py);
+    if(hover !== (hit ? hit.feature : null)) invalidate();
+    hover = hit ? hit.feature : null;
+    if(hit) showTip(hit, px, py); else hideTip();
+  }
+
+  function handleTap(px, py){
+    var pin = pickPin(px, py);
+    if(pin){ post({ type:'pinTapped', photo: pin }); return; }
+
+    var hit = pick(px, py);
+    if(!hit){ select(null); hideTip(); return; }
+
+    select(hit.feature);
+    showTip(hit, px, py);
+    clearTimeout(tip._hide);
+    tip._hide = setTimeout(hideTip, 4500);
+    post({ type:'countryClicked', countryId: hit.id, countryName: hit.name,
+           level: hit.level, regionName: hit.level === 'region' ? hit.name : null,
+           parentName: hit.sub || null, lat: hit.lat, lon: hit.lon,
+           photoIds: photosAt(hit) });
+  }
+
+  /* ── Loading ── */
+  function tryUrls(urls, i, ok, fail){
+    if(i >= urls.length){ fail && fail(); return; }
+    fetch(urls[i])
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(ok)
+      .catch(function(){ tryUrls(urls, i+1, ok, fail); });
+  }
+
+  function loadRegions(){
+    if(regionState !== 'idle') return;
+    regionState = 'loading';
+    tryUrls(REGION_URLS, 0, function(topo){
+      var list = topojson.feature(topo, topo.objects.regions).features;
+      /* If the sample fails the file is not what the build produced — fall back
+         to checking (and repairing) every polygon rather than trusting it. */
+      regions = index(spotCheck(list, 40) ? list
+                                          : list.filter(function(f){ return !!sane(f); }));
+      regionState = 'ready';
+      recomputeLit();
+      invalidate();
+      post({ type:'regionsReady', count: regions.length });
+    }, function(){
+      regionState = 'failed';
+      post({ type:'regionsFailed' });
+    });
+  }
+
+  function postZoom(){
+    var lvl = level(), tier = mix() >= 0.5 ? 'region' : 'country';
+    if(tier !== lastTier || Math.abs(lvl - lastLevel) > 0.2){
+      lastTier = tier; lastLevel = lvl;
+      post({ type:'zoomChanged', zoom: lvl, level: tier, home: lvl < 1.08 });
+    }
+    /* Country-only news view. */   // prefetch just before it's needed
+  }
+
+  function setScale(s){
+    invalidate();
+    scale = Math.min(Math.max(s, base*ZOOM_MIN), base*ZOOM_MAX);
+    postZoom();
+  }
+
+  function fit(){
+    var ratio = (base && scale) ? scale/base : 1;
+    W = window.innerWidth; H = window.innerHeight;
+    /* An iframe can run its scripts before it has been laid out. Measuring 0
+       here would make base 0, and every zoom level downstream NaN, leaving a
+       globe that never appears. Hold a non-zero size and re-measure. */
+    if(!W || !H){
+      W = W || 1; H = H || 1;
+      setTimeout(fit, 120);
+    }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = W*dpr; c.height = H*dpr;
+    c.style.width = W+'px'; c.style.height = H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    base = Math.min(W,H)*0.45;
+    scale = base * ratio;
+    invalidate();
+    proj.translate([W/2, H/2]);
+  }
+
+  /* ── Public API (unchanged contract) ── */
+  window.receiveData = function(msg){ if(msg.type === 'pins') window.globeAPI.addPins(msg.data); };
+
+  window.globeAPI = {
+    addPins: function(data){
+      pins = Array.isArray(data) ? data : [];
+      recomputeLit();
+      if(pins.length) loadRegions();     // so the national view is ready when you zoom
+    },
+    /* null or an empty list means every year. */
+    setYearFilter: function(years){
+      if(!years || !years.length){ activeYears = null; }
+      else { activeYears = {}; for(var i=0;i<years.length;i++) activeYears[+years[i]] = 1; }
+      recomputeLit();
+    },
+    setYearColours: function(map){
+      yearColours = map || {};
+      invalidate();
+    },
+    loadGeoJSON: function(){},
+    updateUserLocation: function(){},
+    setAutoRotate: function(v){ spinning = !!v; },
+    flyTo: function(lat, lon, zoom){
+      spinning = false;
+      post({type:'autoRotateChanged', enabled:false});
+      glide([-lon, -lat], base*(zoom || 1.5));
+    },
+
+    /* Back to the view the globe opens on: whole Earth, same tilt, spinning.
+       Zooming in is easy and getting back out by pinching is not, so this is
+       the way home. */
+    resetView: function(){
+      glide(HOME_ROT.slice(), base, function(){
+        spinning = true;
+        post({type:'autoRotateChanged', enabled:true});
+      });
+    }
+  };
+
+  /* Ease the camera to a rotation and scale. Shared so that flying to a photo
+     and coming back home move in exactly the same way. */
+  function glide(er, es, done){
+    var sr = rot.slice(), ss = scale, t0 = null, dur = 900;
+    gliding = true;
+    function step(ts){
+      if(!t0) t0 = ts;
+      var t = Math.min((ts-t0)/dur, 1), e = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+      rot = [sr[0]+(er[0]-sr[0])*e, sr[1]+(er[1]-sr[1])*e];
+      setScale(ss + (es-ss)*e);
+      if(t < 1) requestAnimationFrame(step);
+      else { gliding = false; if(done) done(); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* Test hook — lets the picking and colouring logic be checked without
+     depending on requestAnimationFrame or on reading pixels. */
+  window.__orbit = {
+    draw: draw,
+    pick: pick,
+    state: function(){
+      return { level: level(), mix: mix(), regionState: regionState,
+               countries: countries.length, regions: regions.length,
+               pins: pins.length, litCountries: Object.keys(litCountryYear).length,
+               years: yearsPresent(), activeYears: activeYears, yearColours: yearColours,
+               litRegions: litRegions.length,
+               litCountryNames: (layer() ? litOf(layer()) : []).map(function(f){ return f.properties.name; }),
+               litRegionNames: litRegions.map(function(f){ return f.properties.n + ', ' + f.properties.c; }),
+               layer: layer() ? layer().name : null,
+               landFrom: (layer() && landSource(layer()) === regions) ? 'regions-10m' : 'coastline',
+               layers: LAYERS.map(function(L){ return L.name + ':' + (L.state || 'idle'); }),
+               visibleLand: layer() ? inView(landSource(layer())).length : 0,
+               maxUnitArea: (function(){
+                 var m = 0, i;
+                 var lc = layer() ? litOf(layer()) : [];
+                 for(i=0;i<lc.length;i++) m = Math.max(m, d3.geoArea(lc[i]));
+                 for(i=0;i<litRegions.length;i++)   m = Math.max(m, d3.geoArea(litRegions[i]));
+                 if(selected) m = Math.max(m, d3.geoArea(selected));
+                 return m;
+               })() };
+    },
+    /* What each land source would actually cost to draw at this view. */
+    probe: function(){
+      var L = layer();
+      function tally(list){
+        var vis = inView(list), n = 0, i, a, b, g;
+        for(i=0;i<vis.length;i++){
+          g = vis[i].geometry; if(!g) continue;
+          var polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
+          for(a=0;a<polys.length;a++) for(b=0;b<polys[a].length;b++) n += polys[a][b].length;
+        }
+        var m = merge(vis), t0, timings = {}, k;
+        var precisions = [2, 6, 12, 30];
+        for(k=0;k<precisions.length;k++){
+          proj.precision(precisions[k]);
+          ctx.beginPath(); gpath(m);                 // warm
+          t0 = performance.now();
+          for(i=0;i<8;i++){ ctx.beginPath(); gpath(m); }
+          timings['p' + precisions[k]] = +((performance.now()-t0)/8).toFixed(1);
+        }
+        proj.precision(PRECISION_NEAR);
+        return { shapes: vis.length, verts: n, byPrecision: timings };
+      }
+      return { level: +level().toFixed(2),
+               coastline: L ? tally(L.land) : null,
+               regions: regions.length ? tally(regions) : null };
+    },
+    setView: function(lat, lon, zoom){ spinning = false; rot = [-lon, -lat]; setScale(base*zoom); sync(); },
+    tap: function(px, py){ handleTap(px, py); },
+    loadRegions: loadRegions
+  };
+
+  /* ── Mouse ── */
+  c.addEventListener('mousedown', function(e){
+    dragging = true; dragDist = 0; c.classList.add('dragging');
+    if(spinning){ spinning = false; post({type:'autoRotateChanged', enabled:false}); }
+    lm = [e.clientX, e.clientY]; vel = [0,0];
+  });
+  c.addEventListener('mousemove', function(e){
+    if(!dragging){ handleHover(e.clientX, e.clientY); return; }
+    var dx = e.clientX-lm[0], dy = e.clientY-lm[1];
+    dragDist += Math.abs(dx) + Math.abs(dy);
+    if(dragDist > 5){ hover = null; hideTip(); }
+    dx = Math.max(-10, Math.min(10, dx)); dy = Math.max(-10, Math.min(10, dy));
+    vel = [dx, dy];
+    rot[0] += dx*(120/scale); rot[1] -= dy*(120/scale); invalidate();
+    rot[1] = Math.max(-90, Math.min(90, rot[1]));
+    lm = [e.clientX, e.clientY];
+  });
+  c.addEventListener('mouseup', function(e){
+    c.classList.remove('dragging');
+    if(dragDist < 5) handleTap(e.clientX, e.clientY);
+    dragging = false;
+  });
+  c.addEventListener('mouseleave', function(){
+    dragging = false; c.classList.remove('dragging'); hover = null; hideTip();
+  });
+
+  c.addEventListener('wheel', function(e){
+    e.preventDefault();
+    if(spinning){ spinning = false; post({type:'autoRotateChanged', enabled:false}); }
+    hideTip(); hover = null;
+    setScale(scale * (e.deltaY < 0 ? 1.07 : 0.93));
+  }, {passive:false});
+
+  /* ── Touch ── */
+  c.addEventListener('touchstart', function(e){
+    e.preventDefault();
+    dragDist = 0; hadMultiTouch = (e.touches.length > 1); touchStart = Date.now();
+    if(spinning){ spinning = false; post({type:'autoRotateChanged', enabled:false}); }
+    vel = [0,0];
+    if(e.touches.length === 1){ lt = [e.touches[0].clientX, e.touches[0].clientY]; }
+    else if(e.touches.length === 2){
+      var dx = e.touches[1].clientX-e.touches[0].clientX,
+          dy = e.touches[1].clientY-e.touches[0].clientY;
+      lt = [Math.sqrt(dx*dx+dy*dy), 0];
+    }
+  }, {passive:false});
+
+  c.addEventListener('touchmove', function(e){
+    e.preventDefault();
+    if(e.touches.length > 1) hadMultiTouch = true;
+    if(e.touches.length === 1){
+      var dx = e.touches[0].clientX-lt[0], dy = e.touches[0].clientY-lt[1];
+      dragDist += Math.abs(dx) + Math.abs(dy);
+      dx = Math.max(-12, Math.min(12, dx)); dy = Math.max(-12, Math.min(12, dy));
+      vel = [dx, dy];
+      rot[0] += dx*(120/scale); rot[1] -= dy*(120/scale); invalidate();
+      rot[1] = Math.max(-90, Math.min(90, rot[1]));
+      lt = [e.touches[0].clientX, e.touches[0].clientY];
+    } else if(e.touches.length === 2){
+      var dx2 = e.touches[1].clientX-e.touches[0].clientX,
+          dy2 = e.touches[1].clientY-e.touches[0].clientY;
+      var d = Math.sqrt(dx2*dx2+dy2*dy2);
+      setScale(scale * Math.max(0.94, Math.min(1.06, d/(lt[0] || d))));
+      lt[0] = d;
+    }
+  }, {passive:false});
+
+  c.addEventListener('touchend', function(e){
+    var elapsed = Date.now() - touchStart;
+    if(!hadMultiTouch && dragDist < 5 && elapsed < 350 && e.changedTouches.length === 1)
+      handleTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+  }, {passive:false});
+
+  window.addEventListener('resize', fit);
+  /* iframes are resized by their parent's layout, which does not always reach
+     the child as a resize event. */
+  if(window.ResizeObserver){
+    try{ new ResizeObserver(fit).observe(document.documentElement); }catch(e){}
+  }
+
+  /* Split a MultiPolygon land mass into its separate islands and continents so
+     the ones off screen can be skipped when zoomed in. */
+  function explode(fc){
+    var out = [], i, j, g, polys;
+    var feats = fc.features || [fc];
+    for(i=0;i<feats.length;i++){
+      g = feats[i].geometry;
+      if(!g) continue;
+      polys = g.type === 'MultiPolygon' ? g.coordinates
+            : g.type === 'Polygon' ? [g.coordinates] : [];
+      for(j=0;j<polys.length;j++)
+        out.push({ type:'Feature', properties:null,
+                   geometry:{ type:'Polygon', coordinates: polys[j] } });
+    }
+    return out;
+  }
+
+  var started = false;
+  function start(){
+    if(started) return;
+    started = true;
+    loop();
+    post({type:'ready'});
+  }
+
+  function loadLayer(L){
+    if(L.state) return;
+    L.state = 'loading';
+    tryUrls(L.urls, 0, function(world){
+      var fc = topojson.feature(world, world.objects.countries);
+      /* Land is drawn from the country polygons rather than the merged land
+         shape: Eurasia as a single polygon can never be culled, but as fifty
+         countries most of it can be skipped when you are zoomed into one. */
+      L.land = index(explode(fc));
+      L.mesh = topojson.mesh(world, world.objects.countries, function(a,b){ return a !== b; });
+      L.features = index(fc.features.filter(function(f){ return !!sane(f); }));
+      L.state = 'ready';
+      invalidate();
+      /* Hit-testing always uses the sharpest outlines available. */
+      if(L.features.length >= countries.length){
+        countries = L.features;
+        byName = null;
+        recomputeLit();
+      }
+      start();
+      post({type:'layerLoaded', layer: L.name, shapes: L.land.length});
+    }, function(){
+      L.state = 'failed';
+      post({type:'layerFailed', layer: L.name});
+      if(L === LAYERS[0]) start();
+    });
+  }
+
+  /* Pull in a rung slightly before the zoom reaches it, so crossing the
+     threshold is a swap rather than a wait. */
+  function ensureLayers(){
+    var lvl = level();
+    for(var i=0;i<LAYERS.length;i++)
+      if(!LAYERS[i].state && lvl >= LAYERS[i].from - 1) loadLayer(LAYERS[i]);
+  }
+
+  fit();
+  loadLayer(LAYERS[0]);   // ~100KB, so the globe is on screen almost at once
+})();
+</script>
+</body>
+</html>
