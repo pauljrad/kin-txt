@@ -1,9 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Newspaper, Loader2, RefreshCw, Users } from 'lucide-react';
+import { Newspaper, Loader2, RefreshCw, Users, Globe } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { GlobalVoicesGlobe } from '@/components/GlobalVoicesGlobe';
 import { CreatorJournalFeed } from '@/components/CreatorJournalFeed';
 import { supabase } from '@/integrations/supabase/client';
 import { ParsedText, parseTextContent } from '@/lib/textParser';
@@ -92,6 +93,8 @@ function writeCachedNews(category: string, items: NewsItem[]) {
 
 export function NewsLibrary({ onSelectArticle, isPro = false, onUpgrade }: NewsLibraryProps) {
   const [section, setSection] = useState<'global' | 'creators'>('global');
+  const [globeView, setGlobeView] = useState(false);
+  const [globeFilter, setGlobeFilter] = useState<string[] | null>(null);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -301,7 +304,8 @@ export function NewsLibrary({ onSelectArticle, isPro = false, onUpgrade }: NewsL
             </div>
           </div>
 
-          <div className="flex items-center justify-end mb-4">
+          <div className="flex items-center justify-end gap-2 mb-4">
+            <button onClick={() => { setGlobeView(v => !v); setGlobeFilter(null); }} aria-pressed={globeView} title="Toggle globe view" className={`flex items-center gap-2 p-2 rounded-lg text-sm ${globeView ? "bg-foreground text-background" : "bg-secondary text-secondary-foreground"}`}><Globe className="w-4 h-4" /> Globe</button>
             {isRefreshing && (
               <span className="mr-3 text-xs text-muted-foreground" role="status">
                 Checking for latest stories…
@@ -312,9 +316,10 @@ export function NewsLibrary({ onSelectArticle, isPro = false, onUpgrade }: NewsL
             </motion.button>
           </div>
 
+          {globeView && <GlobalVoicesGlobe stories={news} onFilter={setGlobeFilter} />}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <AnimatePresence mode="popLayout">
-              {news.map((article, index) => (
+              {news.filter(article => !globeView || !globeFilter || globeFilter.includes(article.id)).map((article, index) => (
                 <motion.button
                   key={article.id}
                   layout
