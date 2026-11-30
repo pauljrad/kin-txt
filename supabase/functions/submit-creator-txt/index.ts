@@ -60,6 +60,10 @@ function sanitizeExperience(raw: any, userId: string, paragraphCount: number) {
     images,
     music,
     defaults: {
+      pace: defaults.pace === "custom" ? "custom" : "default",
+      view: ["word","page"].includes(defaults.view) ? defaults.view : "reader",
+      style: ["rhythm","acceleration","static","target"].includes(defaults.style) ? defaults.style : "reader",
+      passages: defaults.pace === "custom" && Array.isArray(defaults.passages) ? defaults.passages.slice(0,100).filter((p:any)=>Number.isInteger(p?.paragraph)&&p.paragraph>=0&&p.paragraph<paragraphCount&&Number.isInteger(p.start)&&p.start>=0&&Number.isInteger(p.end)&&p.end>p.start&&p.end<=100000&&typeof p.anchor==="string"&&p.anchor.trim()).map((p:any)=>({paragraph:p.paragraph,start:p.start,end:p.end,anchor:clip(p.anchor,300),speed:numberInRange(p.speed,1,0.65,1.5)})) : [],
       startSpeed: numberInRange(defaults?.startSpeed, 0.5, 0.35, 2.5),
       endSpeed: numberInRange(defaults?.endSpeed, 1.4, 0.35, 3),
       rhythmMode: defaults?.rhythmMode !== false,
