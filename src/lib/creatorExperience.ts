@@ -23,6 +23,10 @@ export interface CreatorMusicDirection {
 }
 
 export interface CreatorReadingDefaults {
+  pace?: 'default' | 'custom';
+  view?: 'reader' | 'word' | 'page';
+  style?: 'reader' | 'rhythm' | 'acceleration' | 'static' | 'target';
+  passages?: { paragraph: number; start: number; end: number; anchor: string; speed: number }[];
   startSpeed: number;
   endSpeed: number;
   rhythmMode: boolean;
@@ -45,6 +49,10 @@ export const DEFAULT_CREATOR_EXPERIENCE: CreatorExperience = {
   images: [],
   music: { kind: 'none' },
   defaults: {
+    pace: 'default',
+    view: 'reader',
+    style: 'reader',
+    passages: [],
     startSpeed: 0.5,
     endSpeed: 1.4,
     rhythmMode: true,
