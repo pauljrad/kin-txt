@@ -398,119 +398,37 @@ export function CreatorExperienceEditor({
         )}
       </section>
 
-      <section className="rounded-2xl border border-border bg-card/45 p-5">
-        <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground mb-1">Default delivery</p>
-        <h2 className="font-display text-xl mb-1">Direct the opening read</h2>
-        <p className="text-xs text-muted-foreground leading-relaxed mb-5">
-          These are the settings your TXT opens with. Readers can still take control afterwards.
-        </p>
-
-        <label className="block">
-          <div className="flex items-center justify-between text-xs mb-2">
-            <span>Base speed</span>
-            <span className="font-mono text-muted-foreground">{experience.defaults.startSpeed.toFixed(2)}×</span>
-          </div>
-          <input
-            type="range"
-            min={0.5}
-            max={2}
-            step={0.05}
-            value={experience.defaults.startSpeed}
-            onChange={(e) => onChange({ ...experience, defaults: { ...experience.defaults, startSpeed: Number(e.target.value) } })}
-            className="w-full"
-          />
+      <section className="rounded-2xl border border-border bg-card/45 p-5 space-y-4">
+        <h2 className="font-display text-xl">Reading experience</h2>
+        <label className="block text-sm">Preferred reading mode
+          <select className="w-full rounded-xl border border-border bg-card p-3 mt-2" value={experience.defaults.view || 'reader'} onChange={e => onChange({...experience, defaults:{...experience.defaults, view:e.target.value as 'reader'|'word'|'page'}})}>
+            <option value="reader">Reader's preference</option><option value="word">Word mode</option><option value="page">Page mode</option>
+          </select>
         </label>
-
-        <div className="mt-5 grid sm:grid-cols-2 gap-3">
-          <label className="rounded-xl border border-border p-3 flex items-center justify-between gap-3">
-            <span>
-              <span className="block text-sm font-medium">Rhythm mode</span>
-              <span className="block text-[10px] text-muted-foreground mt-1">Let sentence rhythm shape the pace.</span>
-            </span>
-            <input
-              type="checkbox"
-              checked={experience.defaults.rhythmMode}
-              onChange={(e) => onChange({ ...experience, defaults: { ...experience.defaults, rhythmMode: e.target.checked } })}
-            />
-          </label>
-
-          <label className="rounded-xl border border-border p-3 flex items-center justify-between gap-3">
-            <span>
-              <span className="block text-sm font-medium">Adaptive speed</span>
-              <span className="block text-[10px] text-muted-foreground mt-1">Let KiN respond to the text.</span>
-            </span>
-            <input
-              type="checkbox"
-              checked={experience.defaults.adaptiveSpeed}
-              onChange={(e) => onChange({ ...experience, defaults: { ...experience.defaults, adaptiveSpeed: e.target.checked } })}
-            />
-          </label>
-        </div>
-
-        {experience.defaults.rhythmMode && (
-          <div className="mt-4">
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Rhythm feel</p>
-            <div className="grid grid-cols-3 gap-2">
-              {(['slower', 'normal', 'faster'] as const).map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => onChange({ ...experience, defaults: { ...experience.defaults, rhythmPreset: preset } })}
-                  className={`h-9 rounded-xl border text-xs capitalize ${experience.defaults.rhythmPreset === preset ? 'bg-foreground text-background border-foreground' : 'border-border hover:bg-secondary'}`}
-                >
-                  {preset}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <label className="mt-4 rounded-xl border border-border p-3 flex items-center justify-between gap-3">
-          <span>
-            <span className="block text-sm font-medium">Acceleration</span>
-            <span className="block text-[10px] text-muted-foreground mt-1">Build pace through each reading section.</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={experience.defaults.accelerationMode}
-            onChange={(e) => onChange({ ...experience, defaults: { ...experience.defaults, accelerationMode: e.target.checked } })}
-          />
+        <label className="block text-sm">Preferred playback style
+          <select className="w-full rounded-xl border border-border bg-card p-3 mt-2" value={experience.defaults.style || 'reader'} onChange={e => onChange({...experience, defaults:{...experience.defaults, style:e.target.value as 'reader'|'rhythm'|'acceleration'|'static'|'target'}})}>
+            <option value="reader">Reader's preference</option><option value="rhythm">Rhythm</option><option value="acceleration">Acceleration</option><option value="static">Static</option><option value="target">Target</option>
+          </select>
         </label>
-
-        {experience.defaults.accelerationMode && (
-          <div className="mt-4 grid sm:grid-cols-[1fr_180px] gap-4 items-end">
-            <label>
-              <div className="flex items-center justify-between text-xs mb-2">
-                <span>Accelerate to</span>
-                <span className="font-mono text-muted-foreground">{experience.defaults.endSpeed.toFixed(2)}×</span>
-              </div>
-              <input
-                type="range"
-                min={0.5}
-                max={2.5}
-                step={0.05}
-                value={experience.defaults.endSpeed}
-                onChange={(e) => onChange({ ...experience, defaults: { ...experience.defaults, endSpeed: Number(e.target.value) } })}
-                className="w-full"
-              />
-            </label>
-            <label>
-              <span className="block text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Reset pace</span>
-              <select
-                value={experience.defaults.resetInterval}
-                onChange={(e) => onChange({ ...experience, defaults: { ...experience.defaults, resetInterval: e.target.value as CreatorResetInterval } })}
-                className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm"
-              >
-                <option value="1">Every sentence</option>
-                <option value="2">Every 2 sentences</option>
-                <option value="3">Every 3 sentences</option>
-                <option value="4">Every 4 sentences</option>
-                <option value="paragraph">Every paragraph</option>
-                <option value="end">Never</option>
-              </select>
-            </label>
-          </div>
-        )}
+        <label className="block text-sm">Reading pace
+          <select className="w-full rounded-xl border border-border bg-card p-3 mt-2" value={experience.defaults.pace || 'default'} onChange={e => onChange({...experience, defaults:{...experience.defaults, pace:e.target.value as 'default'|'custom'}})}>
+            <option value="default">Standard — reader's default settings</option><option value="custom">Custom author-directed pacing</option>
+          </select>
+        </label>
+        {experience.defaults.pace === 'custom' && <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">Choose a sentence or line by its opening words. Other passages follow the reader's usual pace.</p>
+          {(experience.defaults.passages || []).map((rule,i) => <div key={i} className="rounded-xl border border-border p-3 space-y-2">
+            <select aria-label="Sentence or line beginning with" className="w-full bg-card border border-border rounded-xl p-2 text-sm" value={JSON.stringify([rule.paragraph,rule.start,rule.end,rule.anchor])} onChange={e=>{const [paragraph,start,end,anchor]=JSON.parse(e.target.value);onChange({...experience,defaults:{...experience.defaults,passages:(experience.defaults.passages||[]).map((r,j)=>j===i?{...r,paragraph,start,end,anchor}:r)}})}}>
+              <option value={JSON.stringify([-1,0,0,''])}>Choose sentence or line beginning with…</option>
+              {paragraphs.flatMap((p,paragraph)=>{let start=0;return (p.match(/[^.!?\n]+[.!?]*|[.!?]+/g)||[]).filter(x=>x.trim()).map(line=>{const count=line.trim().split(/\s+/).length;const anchor=line.trim().split(/\s+/).slice(0,8).join(' ');const end=start+count;const v=JSON.stringify([paragraph,start,end,anchor]);start=end;return <option key={v} value={v}>{anchor}</option>})})}
+            </select>
+            <select aria-label="Reading speed" className="w-full bg-card border border-border rounded-xl p-2 text-sm" value={rule.speed} onChange={e=>onChange({...experience,defaults:{...experience.defaults,passages:(experience.defaults.passages||[]).map((r,j)=>j===i?{...r,speed:Number(e.target.value)}:r)}})}>
+              <option value={0.65}>Much slower</option><option value={0.8}>Slower</option><option value={1}>Normal</option><option value={1.25}>Faster</option><option value={1.5}>Much faster</option>
+            </select>
+            <button type="button" className="text-xs text-muted-foreground" onClick={()=>onChange({...experience,defaults:{...experience.defaults,passages:(experience.defaults.passages||[]).filter((_,j)=>i!==j)}})}>Remove adjustment</button>
+          </div>)}
+          <button type="button" className="rounded-xl border border-border p-3 text-sm w-full" disabled={(experience.defaults.passages||[]).length>=100} onClick={()=>onChange({...experience,defaults:{...experience.defaults,passages:[...(experience.defaults.passages||[]),{paragraph:-1,start:0,end:0,anchor:'',speed:0.8}]}})}>+ Add pacing adjustment</button>
+        </div>}
       </section>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
