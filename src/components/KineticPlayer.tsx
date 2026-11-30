@@ -28,6 +28,7 @@ interface KineticPlayerProps {
   parsedText: ParsedText;
   documentId?: string;
   guideSlug?: string;
+  studioCapture?: boolean;
   initialView?: 'word' | 'page';
   initialProgress?: { paragraph: number; word: number };
   emphasisWords?: string[];
@@ -51,6 +52,7 @@ export function KineticPlayer({
   initialProgress,
   initialView,
   guideSlug,
+  studioCapture = false,
   emphasisWords = [],
   whisperedWords = [],
   initialTotalReadingTime = 0,
@@ -110,7 +112,7 @@ export function KineticPlayer({
     initialSettings.accelerationMode = false;
   }
 
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(studioCapture);
   const [guideDark, setGuideDark] = useState(true);
   // Reopen the view the reader used last, defaulting to KiNetic for first-time users.
   const [pageMode, setPageMode] = useState(() => initialView ? initialView === 'page' : initialSettings.pageMode === true);
@@ -177,7 +179,7 @@ export function KineticPlayer({
   const activeRhythmPreset = pageMode ? pageRhythmPreset : rhythmPreset;
   const rhythmActive = rhythmMode || pageMode;
   const [targetColor, setTargetColor] = useState(initialSettings.targetColor ?? '#FFD600');
-  const [showControls, setShowControls] = useState(() => !pageMode);
+  const [showControls, setShowControls] = useState(() => !studioCapture && !pageMode);
   const [isComplete, setIsComplete] = useState(false);
   const [chunkLength, setChunkLength] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -1520,8 +1522,8 @@ export function KineticPlayer({
 
   // In focus mode, minimal controls (Back + Eye) are ALWAYS visible
   // so user can exit focus mode any time. Full HUD only when showControls & not focus.
-  const isHudVisible = (showControls || isDragging) && (!focusMode || pageMode);
-  const minimalControlsVisible = focusMode && !pageMode;
+  const isHudVisible = !studioCapture && (showControls || isDragging) && (!focusMode || pageMode);
+  const minimalControlsVisible = !studioCapture && focusMode && !pageMode;
 
   // Error state: if parsedText is invalid, show error and back button
   if (!isValidText) {
@@ -1546,6 +1548,8 @@ export function KineticPlayer({
   return (
     <motion.div
       ref={containerRef}
+      data-studio-index={studioCapture ? getCurrentWordIndex() : undefined}
+      data-studio-playing={studioCapture ? String(isPlaying) : undefined}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -2758,7 +2762,7 @@ export function KineticPlayer({
       )}
 
       {/* One discreet corner control while the ebook is paused. */}
-      {pageMode && !isPlaying && !showFullText && (
+      {!studioCapture && pageMode && !isPlaying && !showFullText && (
         <button type="button"
           className="controls-panel pointer-events-auto absolute z-[45] right-4 flex h-10 w-10 items-center justify-center rounded-full bg-foreground text-background border border-foreground shadow-md transition-colors hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
