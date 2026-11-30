@@ -2,7 +2,7 @@ name: SEO publishing checks
 on:
   push:
     branches: [main]
-    paths: ['content/guides/**','scripts/guides.ts','scripts/seo_verify.py','vercel.json','public/robots.txt','.github/workflows/seo-publishing.yml']
+    paths: ['content/guides/**','scripts/guides.ts','scripts/seo_verify.py','vercel.json','public/robots.txt','scripts/indexnow.py','public/9d7c6b1a4f824e39a5c028d3b6e17f42.txt','.github/workflows/seo-publishing.yml']
   pull_request:
     paths: ['content/guides/**','scripts/guides.ts','scripts/seo_verify.py','vercel.json','public/robots.txt']
   schedule:
@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,3 +34,9 @@ jobs:
       - name: Verify live deployment with retries
         if: github.ref == 'refs/heads/main'
         run: python scripts/seo_verify.py --live --attempts 8
+
+      - name: Notify IndexNow after live verification
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python scripts/indexnow.py "$BEFORE"
