@@ -1,0 +1,11 @@
+import { createRoot } from 'react-dom/client';
+import { KineticPlayer } from './components/KineticPlayer';
+import { parseTextContent } from './lib/textParser';
+import './index.css';
+if (!import.meta.env.DEV) throw new Error('Studio capture is development-only');
+const payload = JSON.parse(sessionStorage.getItem('studio-capture') || 'null');
+if (!payload || !['word','page'].includes(payload.mode) || typeof payload.text !== 'string' || !payload.text.trim()) throw new Error('Missing studio input');
+localStorage.setItem('kin_guide_reader_settings', JSON.stringify({rhythmPreset:'normal',pageRhythmPreset:'normal',rhythmMode:true,accelerationMode:false,pagePlaybackEnabled:true,pageEmphasisMode:true,emphasisMode:true,pageLayout:'pages',activeAtmosphere:'none',focusMode:false,targetMode:false}));
+document.documentElement.classList.add('dark');
+const parsed = parseTextContent(payload.text);
+document.fonts.ready.then(() => createRoot(document.getElementById('root')!).render(<KineticPlayer parsedText={parsed} initialView={payload.mode} studioCapture onBack={()=>{}} />));
