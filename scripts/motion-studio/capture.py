@@ -16,6 +16,7 @@ with sync_playwright() as pw:
   context=browser.new_context(viewport={'width':470,'height':480},device_scale_factor=2)
   tab=context.new_page(); tab.add_init_script("sessionStorage.setItem('studio-capture', "+json.dumps(json.dumps({'mode':mode,'text':content}))+")")
   tab.clock.install()
+  tab.clock.pause_at(tab.evaluate('Date.now()')+100)
   tab.goto(a.url); tab.locator('[data-studio-index]').wait_for()
   tab.evaluate("document.fonts.ready")
   root=tab.locator('[data-studio-index]')
