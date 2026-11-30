@@ -1,0 +1,38 @@
+name: Motion Studio capture acceptance
+on:
+  push:
+    branches: [motion-studio-production]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Start isolated reader
+        run: |
+          npm run dev -- --host 127.0.0.1 > /tmp/studio-vite.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://localhost:8080/studio-capture.html && exit 0; sleep 2; done
+          cat /tmp/studio-vite.log
+          exit 1
+      - run: python scripts/motion-studio/capture.py scripts/motion-studio/campaign.example.json --out studio-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-reader-captures
+          path: studio-output
+          if-no-files-found: error
+      - name: Diagnostics
+        if: failure()
+        run: cat /tmp/studio-vite.log || true
