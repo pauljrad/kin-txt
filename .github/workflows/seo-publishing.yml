@@ -1,0 +1,34 @@
+name: SEO publishing checks
+on:
+  push:
+    branches: [main]
+    paths: ['content/guides/**','scripts/guides.ts','scripts/seo_verify.py','vercel.json','public/robots.txt','.github/workflows/seo-publishing.yml']
+  pull_request:
+    paths: ['content/guides/**','scripts/guides.ts','scripts/seo_verify.py','vercel.json','public/robots.txt']
+  schedule:
+    - cron: '30 8 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: seo-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/seo_verify.py
+      - run: npm ci
+      - run: npm run build
+      - run: python scripts/seo_verify.py --build
+      - name: Verify live deployment with retries
+        if: github.ref == 'refs/heads/main'
+        run: python scripts/seo_verify.py --live --attempts 8
