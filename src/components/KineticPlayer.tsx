@@ -45,7 +45,15 @@ interface KineticPlayerProps {
   creatorExperience?: CreatorExperience | null;
 }
 
-export function KineticPlayer({
+export function KineticPlayer(props: KineticPlayerProps) {
+  const defaults = props.creatorExperience?.defaults;
+  const directed = !!defaults && (defaults.pace === 'custom' || (defaults.view && defaults.view !== 'reader') || (defaults.style && defaults.style !== 'reader'));
+  const [choice, setChoice] = useState<'author'|'personal'|null>(null);
+  if (directed && choice === null) return <div className="fixed inset-0 z-50 bg-background text-foreground flex items-center justify-center p-6"><div className="max-w-sm w-full space-y-4"><p className="text-xs tracking-widest">KiN-TXT</p><h2 className="font-display text-3xl">Read as intended.</h2><p className="text-sm text-muted-foreground">Choose the author's reading experience or your own preferences.</p><button className="w-full border border-border rounded-xl p-4 text-left" onClick={()=>setChoice('author')}>Author's settings</button><button className="w-full border border-border rounded-xl p-4 text-left" onClick={()=>setChoice('personal')}>My settings</button><button className="text-sm text-muted-foreground" onClick={props.onBack}>Back</button></div></div>;
+  return <KineticPlayerCore {...props} authorDirected={choice === 'author'} />;
+}
+
+function KineticPlayerCore({
   parsedText,
   documentId,
   initialProgress,
@@ -59,14 +67,15 @@ export function KineticPlayer({
   isEbook = false,
   onShare,
   attribution,
-  creatorExperience
-}: KineticPlayerProps) {
+  creatorExperience,
+  authorDirected
+}: KineticPlayerProps & {authorDirected: boolean}) {
   const { textSize, setTextSize } = useTextSize();
 
   // Settings Persistence Logic
   const STORAGE_KEY = initialView ? 'kin_guide_reader_settings' : 'kin_reader_settings';
   const directedExperience = useMemo(() => creatorExperience ? withCreatorExperienceDefaults(creatorExperience) : null, [creatorExperience]);
-  const creatorDefaults = directedExperience?.defaults;
+  const creatorDefaults = authorDirected ? directedExperience?.defaults : undefined;
   type AtmosphereId = 'none' | 'noir' | 'fret' | 'fret2' | 'custom';
 
   interface ReaderSettings {
@@ -102,6 +111,14 @@ export function KineticPlayer({
 
   // Initialize state from local storage or defaults
   const initialSettings = loadSettings();
+  if (creatorDefaults) {
+    if (creatorDefaults.view === 'word' || creatorDefaults.view === 'page') initialSettings.pageMode = creatorDefaults.view === 'page';
+    if (creatorDefaults.style && creatorDefaults.style !== 'reader') {
+      initialSettings.rhythmMode = creatorDefaults.style === 'rhythm';
+      initialSettings.accelerationMode = creatorDefaults.style === 'acceleration';
+      initialSettings.targetMode = creatorDefaults.style === 'target';
+    }
+  }
   // Guide links always open at Normal pace, independent of saved reader speeds.
   if (initialView) {
     initialSettings.rhythmPreset = 'normal';
@@ -163,14 +180,14 @@ export function KineticPlayer({
   }, [position]);
 
   // Persisted Stats
-  const [startSpeed, setStartSpeed] = useState(creatorDefaults?.startSpeed ?? initialSettings.startSpeed ?? 0.5);
-  const [endSpeed, setEndSpeed] = useState(creatorDefaults?.endSpeed ?? initialSettings.endSpeed ?? 1.4);
-  const [rhythmMode, setRhythmMode] = useState(creatorDefaults?.rhythmMode ?? initialSettings.rhythmMode ?? true);
+  const [startSpeed, setStartSpeed] = useState(initialSettings.startSpeed ?? 0.5);
+  const [endSpeed, setEndSpeed] = useState(initialSettings.endSpeed ?? 1.4);
+  const [rhythmMode, setRhythmMode] = useState(initialSettings.rhythmMode ?? true);
   const [emphasisMode, setEmphasisMode] = useState(initialSettings.emphasisMode ?? true);
-  const [rhythmPreset, setRhythmPreset] = useState<'slower' | 'normal' | 'faster'>(creatorDefaults?.rhythmPreset ?? initialSettings.rhythmPreset ?? 'normal');
-  const [accelerationMode, setAccelerationMode] = useState(creatorDefaults?.accelerationMode ?? initialSettings.accelerationMode ?? false);
-  const [adaptiveSpeed, setAdaptiveSpeed] = useState(creatorDefaults?.adaptiveSpeed ?? initialSettings.adaptiveSpeed ?? true);
-  const [resetInterval, setResetInterval] = useState<'1' | '2' | '3' | '4' | 'end' | 'paragraph'>(creatorDefaults?.resetInterval ?? (initialSettings.resetInterval && (initialSettings.resetInterval as string) !== 'start' ? (initialSettings.resetInterval as any) : '3'));
+  const [rhythmPreset, setRhythmPreset] = useState<'slower' | 'normal' | 'faster'>(initialSettings.rhythmPreset ?? 'normal');
+  const [accelerationMode, setAccelerationMode] = useState(initialSettings.accelerationMode ?? false);
+  const [adaptiveSpeed, setAdaptiveSpeed] = useState(initialSettings.adaptiveSpeed ?? true);
+  const [resetInterval, setResetInterval] = useState<'1' | '2' | '3' | '4' | 'end' | 'paragraph'>((initialSettings.resetInterval && (initialSettings.resetInterval as string) !== 'start' ? (initialSettings.resetInterval as any) : '3'));
   const [focusMode, setFocusMode] = useState(initialSettings.focusMode ?? false);
   const [targetMode, setTargetMode] = useState(initialSettings.targetMode ?? false);
   const emphasisEnabled = (pageMode ? pageEmphasisMode : emphasisMode) && (!targetMode || pageMode);
@@ -288,6 +305,7 @@ export function KineticPlayer({
       targetColor,
       activeAtmosphere: activeAtmosphere === 'custom' ? 'none' : activeAtmosphere
     };
+    if (creatorExperience) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); }
     catch (error) { console.warn('Could not save reader preferences', error); }
   }, [
@@ -1173,6 +1191,10 @@ export function KineticPlayer({
       }
     }
 
+    if (creatorDefaults?.pace === 'custom') {
+      const rule = creatorDefaults.passages?.find(p => p.paragraph === currentParagraph && currentWord >= p.start && currentWord < p.end && para.slice(p.start,p.start+8).join(' ').toLowerCase().startsWith(p.anchor.toLowerCase()));
+      if (rule) delay /= Math.max(0.65, Math.min(1.5, rule.speed));
+    }
     // Cap maximum delay to prevent freezing / stalling
     delay = Math.min(delay, 2500);
 
