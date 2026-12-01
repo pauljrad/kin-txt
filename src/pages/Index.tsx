@@ -160,6 +160,7 @@ const Index = () => {
   // instance, and two competing instances cancel each other's hold-to-Pong timer.
   usePullGesture(!activeDocument && hasCompletedOnboarding !== false && !showStartupSplash);
 
+  const [editorialMenu, setEditorialMenu] = useState(false);
   const headerRef = useRef<HTMLDivElement | null>(null);
   const [headerHeight, setHeaderHeight] = useState(0); // Start at 0, will be measured
 
@@ -996,15 +997,19 @@ const Index = () => {
             )}
             {/* Main Content Area */}
             <div className="w-full max-w-2xl mx-auto flex flex-col items-center">
-              <AnimatedTitle enabled={hasCompletedOnboarding !== false && !showStartupSplash} />
+              <div className="w-full border-b border-border pb-5 mb-5">
+                <p className="text-[10px] tracking-[.25em] uppercase text-muted-foreground">Your reading space</p>
+                <h1 className="text-4xl sm:text-5xl font-display mt-3">Continue reading.</h1>
+                <p className="text-sm text-muted-foreground mt-2">Find your rhythm. Stay with the words.</p>
+              </div>
               <CreatorHomeShortcut />
 
               <div className="w-full space-y-5 mt-4">
                 {/* Tabs */}
-                <div className="grid grid-cols-3 gap-2 w-full max-w-lg mx-auto mb-2">
+                <div className="grid grid-cols-3 gap-2 w-full mx-auto mb-4">
                   <button
                     onClick={() => setActiveTab('my-texts')}
-                    className={`min-w-0 h-10 flex items-center justify-center gap-1.5 px-2 sm:px-3 rounded-xl text-[13px] sm:text-sm whitespace-nowrap transition-all ${activeTab === 'my-texts'
+                    className={`min-w-0 min-h-24 flex flex-col items-start justify-between gap-2 p-3 rounded-sm text-sm whitespace-nowrap transition-all ${activeTab === 'my-texts'
                       ? 'bg-foreground text-background font-medium'
                       : 'bg-secondary text-muted-foreground hover:bg-secondary/80'
                       }`}
@@ -1014,7 +1019,7 @@ const Index = () => {
                   </button>
                   <button
                     onClick={() => setActiveTab('library')}
-                    className={`min-w-0 h-10 flex items-center justify-center gap-1.5 px-2 sm:px-3 rounded-xl text-[13px] sm:text-sm whitespace-nowrap transition-all ${activeTab === 'library'
+                    className={`min-w-0 min-h-24 flex flex-col items-start justify-between gap-2 p-3 rounded-sm text-sm whitespace-nowrap transition-all ${activeTab === 'library'
                       ? 'bg-foreground text-background font-medium'
                       : 'bg-secondary text-muted-foreground hover:bg-secondary/80'
                       }`}
@@ -1025,7 +1030,7 @@ const Index = () => {
 
                   <button
                     onClick={() => setActiveTab('news')}
-                    className={`min-w-0 h-10 flex items-center justify-center gap-1.5 px-2 sm:px-3 rounded-xl text-[13px] sm:text-sm whitespace-nowrap transition-all ${activeTab === 'news'
+                    className={`min-w-0 min-h-24 flex flex-col items-start justify-between gap-2 p-3 rounded-sm text-sm whitespace-nowrap transition-all ${activeTab === 'news'
                       ? 'bg-foreground text-background font-medium'
                       : 'bg-secondary text-muted-foreground hover:bg-secondary/80'
                       }`}
@@ -1106,6 +1111,26 @@ const Index = () => {
         </DialogContent>
       </Dialog>
 
+      {!activeDocument && !isPongGameActive && <div className="absolute left-4 right-4 z-40 flex justify-between items-center" style={{top:'calc(1rem + env(safe-area-inset-top, 0px))'}}>
+        <span className="font-display text-3xl tracking-tight">KiN-TXT</span>
+        <button aria-label="Open menu" onClick={()=>setEditorialMenu(true)} className="w-11 h-11 rounded-full border border-border flex flex-col gap-1.5 items-center justify-center"><span className="w-5 h-px bg-current"/><span className="w-5 h-px bg-current"/></button>
+      </div>}
+      <Dialog open={editorialMenu && !activeDocument} onOpenChange={setEditorialMenu}>
+        <DialogContent className="!fixed !inset-0 !translate-x-0 !translate-y-0 !w-full !max-w-none !h-[100dvh] !rounded-none !border-0 bg-background text-foreground overflow-y-auto !p-6">
+          <DialogTitle className="font-display text-3xl">KiN-TXT</DialogTitle>
+          <div className="border-t border-border pt-6 space-y-5">
+            {([['my-texts','My TXTs'],['library','Literature'],['news','Global Voices']] as const).map(([tab,label])=><button key={tab} className="w-full text-left text-3xl font-display flex justify-between" onClick={()=>{setActiveTab(tab);setEditorialMenu(false)}}>{label}<span className="text-muted-foreground text-xl">↗</span></button>)}
+            <button className="w-full text-left text-3xl font-display" onClick={()=>{setEditorialMenu(false);navigate('/submissions')}}>Independent voices ↗</button>
+          </div>
+          <div className="border-t border-border pt-5 space-y-4 text-sm">
+            <button className="block" onClick={()=>{setEditorialMenu(false);setShowAccount(true)}}>Account & settings</button>
+            <button className="block" onClick={()=>{setEditorialMenu(false);openOnboarding()}}>How it works</button>
+            <button className="block" onClick={()=>{setEditorialMenu(false);navigate('/pricing')}}>Subscription</button>
+            <button className="block" onClick={()=>{setEditorialMenu(false);user?handleSignOut():handleLoginClick()}}>{user?'Sign out':'Login / Join Pro'}</button>
+          </div>
+          <div className="relative min-h-20 border-t border-border pt-4">
+            <p className="text-xs text-muted-foreground">Theme · Notifications · KiN community</p>
+            <div className="relative h-14">
       {/* The active reader owns its auto-hiding theme control. */}
       {!activeDocument && <ThemeToggle />}
 
@@ -1119,7 +1144,7 @@ const Index = () => {
               filter: isPongGameActive ? 'blur(6px)' : 'blur(0px)',
             }}
             transition={{ duration: 0.4 }}
-            className="absolute left-4 z-50 toolbar-button group flex items-center gap-2"
+            className="hidden absolute left-4 z-50 toolbar-button group flex items-center gap-2"
             style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))', pointerEvents: isPongGameActive ? 'none' : 'auto' }}
             title="Sign out"
           >
@@ -1131,7 +1156,7 @@ const Index = () => {
             onClick={handleLoginClick}
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="absolute left-4 z-50 toolbar-button px-3 py-1.5 h-auto sm:h-11 text-[9px] sm:text-[10px] font-bold tracking-[0.05em] uppercase hover:scale-105 transition-all shadow-lg active:scale-95 flex flex-col items-center justify-center leading-tight"
+            className="hidden absolute left-4 z-50 toolbar-button px-3 py-1.5 h-auto sm:h-11 text-[9px] sm:text-[10px] font-bold tracking-[0.05em] uppercase hover:scale-105 transition-all shadow-lg active:scale-95 flex flex-col items-center justify-center leading-tight"
             style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
           >
             <span>Login</span>
@@ -1180,7 +1205,7 @@ const Index = () => {
             filter: isPongGameActive ? 'blur(6px)' : 'blur(0px)',
           }}
           transition={{ duration: 0.4 }}
-          className="absolute right-16 z-50 toolbar-button"
+          className="hidden absolute right-16 z-50 toolbar-button"
           style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))', pointerEvents: isPongGameActive ? 'none' : 'auto' }}
           title="How it works"
         >
@@ -1202,13 +1227,20 @@ const Index = () => {
             filter: isPongGameActive ? 'blur(6px)' : 'blur(0px)',
           }}
           transition={{ duration: 0.4 }}
-          className="absolute right-64 z-50 toolbar-button"
+          className="hidden absolute right-64 z-50 toolbar-button"
           style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))', pointerEvents: isPongGameActive ? 'none' : 'auto' }}
           title="Account & Settings"
         >
           <SettingsIcon className="w-4 h-4 sm:w-5 sm:h-5 text-foreground" />
         </motion.button>
       )}
+
+
+            </div>
+          </div>
+          <p className="text-[10px] tracking-[.2em] text-muted-foreground">READING. RHYTHM. FOCUS.</p>
+        </DialogContent>
+      </Dialog>
 
       {/* Guest Exit Intent Modal */}
       <Dialog open={showExitGuestModal} onOpenChange={setShowExitGuestModal}>
