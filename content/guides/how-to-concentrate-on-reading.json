@@ -6,6 +6,14 @@
   "intro": "You reach the bottom of a page and realise you couldn’t say what just happened. Start with two sentences. Read the passage below once. When did you realise what the woman on the platform had come to do?",
   "sections": [
     {
+      "heading": "Find the sentence where the story changed",
+      "paragraphs": [
+        "What did you expect the woman to do? The guard holds the train, so it’s easy to picture her climbing aboard. The words “stepped back” make you reconsider. She came close enough to hand him the bag and stayed on the platform. What was in the bag? The passage leaves that open. You can follow the scene without solving that mystery.",
+        "Try this on the page where you lost your place. Cover the next paragraph and finish one sentence aloud: “The last thing I know is …” If you remember the woman running but can’t explain why she stopped, reread from “She reached his door”. You’ve found a useful place to restart.",
+        "For nonfiction, try a different prompt: “What changed, and why?” Suppose an article says a library moved its book club from Tuesday evenings to Saturday mornings after the last bus was cut. If you remember Saturday but missed the reason, look back for the bus. Once you can explain the connection in your own words, carry on."
+      ]
+    },
+    {
       "heading": "Make the next ten minutes easy to begin",
       "paragraphs": [
         "Choose a passage you actually want to read. Put your phone on Do Not Disturb if you are reading on it, close unrelated tabs and decide on a small stopping point. Two pages or one short section is enough. The aim is to spend time with the text, not to hit an ambitious page count.",
@@ -36,6 +44,10 @@
   ],
   "sources": [
     {
+      "label": "McGill University · Reading strategies and checking understanding",
+      "url": "https://www.mcgill.ca/tls/files/tls/reading_strategies_final.pdf"
+    },
+    {
       "label": "NHS · ADHD overview",
       "url": "https://www.nhs.uk/conditions/attention-deficit-hyperactivity-disorder-adhd/"
     },
@@ -55,5 +67,5 @@
     }
   ],
   "sample": "The guard held the train for a woman running down the platform. She reached his door, handed him a paper bag and stepped back as the whistle blew.",
-  "modified": "2026-11-28"
+  "modified": "2026-12-01"
 }
