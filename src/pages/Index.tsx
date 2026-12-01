@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { LivingIndex } from '@/components/LivingIndex';
 import { AnimatedTitle } from '@/components/AnimatedTitle';
 import { CreatorHomeShortcut } from '@/components/CreatorHomeShortcut';
 import { usePullGesture } from '@/hooks/usePullGesture';
@@ -94,6 +95,7 @@ const Index = () => {
     setOnboardingReopened(false);
   };
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [livingMenu,setLivingMenu] = useState(false);
   const [activeTab, setActiveTab] = useState<TabMode>('my-texts');
   const [activeDocument, setActiveDocument] = useState<ActiveDocument | null>(null);
   const [sharingDoc, setSharingDoc] = useState<SavedDocument | null>(null);
@@ -982,7 +984,7 @@ const Index = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="w-full flex flex-col items-center px-4 pt-24 sm:pt-28"
+            className="w-full flex flex-col items-center px-4 pt-6 sm:pt-10"
           >
             {!isOnline && (
               <motion.div 
@@ -996,45 +998,10 @@ const Index = () => {
             )}
             {/* Main Content Area */}
             <div className="w-full max-w-2xl mx-auto flex flex-col items-center">
-              <AnimatedTitle enabled={hasCompletedOnboarding !== false && !showStartupSplash} />
+              <LivingIndex tab={activeTab} onSelect={setActiveTab} onMenu={()=>setLivingMenu(true)} />
               <CreatorHomeShortcut />
 
               <div className="w-full space-y-5 mt-4">
-                {/* Tabs */}
-                <div className="grid grid-cols-3 gap-2 w-full max-w-lg mx-auto mb-2">
-                  <button
-                    onClick={() => setActiveTab('my-texts')}
-                    className={`min-w-0 h-10 flex items-center justify-center gap-1.5 px-2 sm:px-3 rounded-xl text-[13px] sm:text-sm whitespace-nowrap transition-all ${activeTab === 'my-texts'
-                      ? 'bg-foreground text-background font-medium'
-                      : 'bg-secondary text-muted-foreground hover:bg-secondary/80'
-                      }`}
-                  >
-                    <FileText className="w-3.5 h-3.5 shrink-0" />
-                    <span className="whitespace-nowrap leading-none">My TXTs</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('library')}
-                    className={`min-w-0 h-10 flex items-center justify-center gap-1.5 px-2 sm:px-3 rounded-xl text-[13px] sm:text-sm whitespace-nowrap transition-all ${activeTab === 'library'
-                      ? 'bg-foreground text-background font-medium'
-                      : 'bg-secondary text-muted-foreground hover:bg-secondary/80'
-                      }`}
-                  >
-                    <Library className="w-3.5 h-3.5 shrink-0" />
-                    <span className="whitespace-nowrap leading-none">Ebooks</span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('news')}
-                    className={`min-w-0 h-10 flex items-center justify-center gap-1.5 px-2 sm:px-3 rounded-xl text-[13px] sm:text-sm whitespace-nowrap transition-all ${activeTab === 'news'
-                      ? 'bg-foreground text-background font-medium'
-                      : 'bg-secondary text-muted-foreground hover:bg-secondary/80'
-                      }`}
-                  >
-                    <Newspaper className="w-3.5 h-3.5 shrink-0" />
-                    <span className="whitespace-nowrap leading-none">News</span>
-                  </button>
-                </div>
-
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={activeTab}
@@ -1106,6 +1073,17 @@ const Index = () => {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={livingMenu && !activeDocument} onOpenChange={setLivingMenu}>
+        <DialogContent className="!fixed !inset-0 !translate-x-0 !translate-y-0 !w-full !max-w-none !h-[100dvh] !rounded-none bg-background overflow-y-auto !p-6">
+          <DialogTitle className="font-display text-5xl">KiN-TXT.</DialogTitle>
+          <div className="space-y-5 border-t border-border pt-6">
+            {([['my-texts','My TXTs'],['library','Literature'],['news','Global Voices']] as const).map(([key,label])=><button key={key} className="block text-4xl font-display" onClick={()=>{setActiveTab(key);setLivingMenu(false)}}>{label} ↗</button>)}
+            <button className="block text-2xl" onClick={()=>{setLivingMenu(false);navigate('/submissions')}}>Independent voices</button>
+            <button className="block" onClick={()=>{setLivingMenu(false);setShowAccount(true)}}>Account & settings</button>
+            <button className="block" onClick={()=>{setLivingMenu(false);openOnboarding()}}>How it works</button>
+            <button className="block" onClick={()=>{setLivingMenu(false);user?handleSignOut():handleLoginClick()}}>{user?'Sign out':'Login / Join Pro'}</button>
+          </div>
+          <div className="relative h-24 border-t border-border pt-3"><p className="text-xs">Theme · Community · Notifications</p>
       {/* The active reader owns its auto-hiding theme control. */}
       {!activeDocument && <ThemeToggle />}
 
@@ -1119,7 +1097,7 @@ const Index = () => {
               filter: isPongGameActive ? 'blur(6px)' : 'blur(0px)',
             }}
             transition={{ duration: 0.4 }}
-            className="absolute left-4 z-50 toolbar-button group flex items-center gap-2"
+            className="hidden absolute left-4 z-50 toolbar-button group flex items-center gap-2"
             style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))', pointerEvents: isPongGameActive ? 'none' : 'auto' }}
             title="Sign out"
           >
@@ -1131,7 +1109,7 @@ const Index = () => {
             onClick={handleLoginClick}
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="absolute left-4 z-50 toolbar-button px-3 py-1.5 h-auto sm:h-11 text-[9px] sm:text-[10px] font-bold tracking-[0.05em] uppercase hover:scale-105 transition-all shadow-lg active:scale-95 flex flex-col items-center justify-center leading-tight"
+            className="hidden absolute left-4 z-50 toolbar-button px-3 py-1.5 h-auto sm:h-11 text-[9px] sm:text-[10px] font-bold tracking-[0.05em] uppercase hover:scale-105 transition-all shadow-lg active:scale-95 flex flex-col items-center justify-center leading-tight"
             style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
           >
             <span>Login</span>
@@ -1180,7 +1158,7 @@ const Index = () => {
             filter: isPongGameActive ? 'blur(6px)' : 'blur(0px)',
           }}
           transition={{ duration: 0.4 }}
-          className="absolute right-16 z-50 toolbar-button"
+          className="hidden absolute right-16 z-50 toolbar-button"
           style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))', pointerEvents: isPongGameActive ? 'none' : 'auto' }}
           title="How it works"
         >
@@ -1202,7 +1180,7 @@ const Index = () => {
             filter: isPongGameActive ? 'blur(6px)' : 'blur(0px)',
           }}
           transition={{ duration: 0.4 }}
-          className="absolute right-64 z-50 toolbar-button"
+          className="hidden absolute right-64 z-50 toolbar-button"
           style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))', pointerEvents: isPongGameActive ? 'none' : 'auto' }}
           title="Account & Settings"
         >
@@ -1210,6 +1188,10 @@ const Index = () => {
         </motion.button>
       )}
 
+
+          </div>
+        </DialogContent>
+      </Dialog>
       {/* Guest Exit Intent Modal */}
       <Dialog open={showExitGuestModal} onOpenChange={setShowExitGuestModal}>
         <DialogContent className="sm:max-w-[425px] bg-black/90 border-white/10 backdrop-blur-xl text-white">
