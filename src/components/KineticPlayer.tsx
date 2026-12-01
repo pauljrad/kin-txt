@@ -50,7 +50,7 @@ export function KineticPlayer(props: KineticPlayerProps) {
   const directed = !!defaults && (defaults.pace === 'custom' || (defaults.view && defaults.view !== 'reader') || (defaults.style && defaults.style !== 'reader'));
   const [choice, setChoice] = useState<'author'|'personal'|null>(null);
   if (directed && choice === null) return <div className="fixed inset-0 z-50 bg-background text-foreground flex items-center justify-center p-6"><div className="max-w-sm w-full space-y-4"><p className="text-xs tracking-widest">KiN-TXT</p><h2 className="font-display text-3xl">Read as intended.</h2><p className="text-sm text-muted-foreground">Choose the author's reading experience or your own preferences.</p><button className="w-full border border-border rounded-xl p-4 text-left" onClick={()=>setChoice('author')}>Author's settings</button><button className="w-full border border-border rounded-xl p-4 text-left" onClick={()=>setChoice('personal')}>My settings</button><button className="text-sm text-muted-foreground" onClick={props.onBack}>Back</button></div></div>;
-  return <KineticPlayerCore {...props} authorDirected={choice === 'author'} />;
+  return <KineticPlayerCore {...props} authorDirected={choice === 'author'} onDirectionChange={directed ? setChoice : undefined} />;
 }
 
 function KineticPlayerCore({
@@ -68,8 +68,8 @@ function KineticPlayerCore({
   onShare,
   attribution,
   creatorExperience,
-  authorDirected
-}: KineticPlayerProps & {authorDirected: boolean}) {
+  authorDirected, onDirectionChange
+}: KineticPlayerProps & {authorDirected: boolean; onDirectionChange?: (choice: 'author'|'personal') => void}) {
   const { textSize, setTextSize } = useTextSize();
 
   // Settings Persistence Logic
@@ -161,6 +161,7 @@ function KineticPlayerCore({
     catch { return 'pages'; }
   });
   useEffect(() => {
+    if (creatorExperience) return;
     try { localStorage.setItem('kin_page_layout', pageLayout); } catch { /* private browsing */ }
   }, [pageLayout]);
   const [position, setPosition] = useState({ 
@@ -1210,7 +1211,7 @@ function KineticPlayerCore({
         timeoutRef.current = null;
       }
     };
-  }, [isPlaying, currentParagraph, currentWord, getCurrentSpeed, advanceWord, parsedText.paragraphs, isComplete, emphasisSet, whisperedSet, showFullText, isNavOpen, rhythmActive, emphasisEnabled, showingChapterTitle, showChapterSummary, activeCreatorImage]);
+  }, [isPlaying, currentParagraph, currentWord, getCurrentSpeed, advanceWord, parsedText.paragraphs, isComplete, emphasisSet, whisperedSet, showFullText, isNavOpen, rhythmActive, emphasisEnabled, showingChapterTitle, showChapterSummary, activeCreatorImage, creatorDefaults]);
 
   useEffect(() => {
     if (!directedExperience?.images?.length || activeCreatorImage) return;
@@ -2214,6 +2215,25 @@ function KineticPlayerCore({
                             </button>
                           )}
                         </div>
+                        {onDirectionChange && <div className="space-y-2">
+                          <div className="text-xs text-muted-foreground">Reading experience</div>
+                          <div className="flex gap-2">{(['author','personal'] as const).map(choice => <button key={choice} type="button" aria-pressed={authorDirected === (choice === 'author')} className={`flex-1 rounded-lg px-3 py-2 text-xs ${authorDirected === (choice === 'author') ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`} onClick={() => {
+                            const personal = loadSettings();
+                            const d = choice === 'author' ? directedExperience?.defaults : undefined;
+                            setIsPlaying(false);
+                            setPageMode(d?.view === 'page' || (d?.view !== 'word' && personal.pageMode === true));
+                            setRhythmMode(d?.style && d.style !== 'reader' ? d.style === 'rhythm' : personal.rhythmMode ?? true);
+                            setAccelerationMode(d?.style && d.style !== 'reader' ? d.style === 'acceleration' : personal.accelerationMode ?? false);
+                            setTargetMode(d?.style && d.style !== 'reader' ? d.style === 'target' : personal.targetMode ?? false);
+                            setStartSpeed(personal.startSpeed ?? 0.5);
+                            setEndSpeed(personal.endSpeed ?? 1.4);
+                            setRhythmPreset(personal.rhythmPreset ?? 'normal');
+                            setPageRhythmPreset(personal.pageRhythmPreset ?? 'normal');
+                            setPageGlassMode(false);
+                            setShowSettingsPopover(false);
+                            onDirectionChange(choice);
+                          }}>{choice === 'author' ? "Author's settings" : 'My settings'}</button>)}</div>
+                        </div>}
                         <div className="space-y-2">
                           <div className="text-xs text-muted-foreground">Reading view</div>
                           <div className="flex gap-2">
