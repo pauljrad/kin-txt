@@ -11,13 +11,14 @@ import { PongGame } from "./PongGame";
 type AnimatedTitleProps = React.HTMLAttributes<HTMLDivElement> & {
   onGameStateChange?: (isPlaying: boolean) => void;
   onChallenge?: () => void;
+  editorialWordmark?: boolean;
   /** When false, ignore pull-to-Pong events (e.g. while the onboarding splash —
    *  which has its own title — is showing on top of this one). Defaults to true. */
   enabled?: boolean;
 };
 
 export const AnimatedTitle = forwardRef<HTMLDivElement, AnimatedTitleProps>(
-  ({ className, onGameStateChange, onChallenge, enabled = true, ...props }, ref) => {
+  ({ className, onGameStateChange, onChallenge, editorialWordmark = false, enabled = true, ...props }, ref) => {
     const dragY = useMotionValue(0);
     const stemControls = useAnimation();
     const dotControls = useAnimation();
@@ -407,10 +408,10 @@ export const AnimatedTitle = forwardRef<HTMLDivElement, AnimatedTitleProps>(
         <div
           ref={ref}
           className={className ?? "select-none"}
-          aria-label="Kin-TXT animated title"
+          aria-label={editorialWordmark ? undefined : "Kin-TXT animated title"}
           {...props}
         >
-          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-display text-foreground tracking-wide mb-3 sm:mb-4 flex items-baseline justify-center">
+          <h1 aria-label={editorialWordmark ? "KiN-TXT" : undefined} className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-display text-foreground tracking-wide mb-3 sm:mb-4 flex items-baseline justify-center">
             <motion.span animate={lettersControls}>K</motion.span>
             {/* Animated "i" */}
             <span
@@ -458,7 +459,7 @@ export const AnimatedTitle = forwardRef<HTMLDivElement, AnimatedTitleProps>(
                 }}
               />
             </span>
-            <motion.span animate={lettersControls}>n</motion.span>
+            <motion.span animate={lettersControls}>{editorialWordmark ? "N" : "n"}</motion.span>
             {/* Animated hyphen */}
             <motion.span
               ref={hyphenRef}

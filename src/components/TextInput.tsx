@@ -6,12 +6,14 @@ import { parseFile, parseTextContent, ParsedText } from '@/lib/textParser';
 import { supabase } from '@/integrations/supabase/client';
 
 interface TextInputProps {
+  submitLabel?: string;
+  opening?: boolean;
   onTextParsed: (parsed: ParsedText, title: string, source: 'paste' | 'file' | 'url') => void;
 }
 
 type InputMode = 'paste' | 'upload' | 'url' | null;
 
-export function TextInput({ onTextParsed }: TextInputProps) {
+export function TextInput({ onTextParsed, submitLabel = "Create Video", opening = false }: TextInputProps) {
   const [mode, setMode] = useState<InputMode>(null);
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
@@ -198,10 +200,10 @@ export function TextInput({ onTextParsed }: TextInputProps) {
                 </span>
                 <button
                   onClick={handleTextSubmit}
-                  disabled={!text.trim()}
+                  disabled={!text.trim() || opening}
                   className="control-button disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Create Video
+                  {opening ? "Opening reader…" : submitLabel}
                 </button>
               </div>
             </div>

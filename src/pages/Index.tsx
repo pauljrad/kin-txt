@@ -284,6 +284,32 @@ const Index = () => {
     toast.success("Challenge Sent! Waiting for KiN...");
   };
 
+  const analyzeEmphasis = useCallback(async (text: string): Promise<EmphasisAnalysis> => {
+    if (!isOnline) {
+      console.log("Offline: Skipping AI emphasis analysis");
+      return { emphasisWords: [], whisperedWords: [] };
+    }
+    const controller = isNative ? undefined : new AbortController();
+    const timeout = controller ? window.setTimeout(() => controller.abort(), 4500) : undefined;
+    try {
+      const { data, error } = await supabase.functions.invoke('analyze-emphasis', {
+        body: { text },
+        signal: controller?.signal,
+      });
+
+      if (error) throw error;
+      return {
+        emphasisWords: (data as any).emphasisWords || [],
+        whisperedWords: (data as any).whisperedWords || [],
+      };
+    } catch (err) {
+      if (!controller?.signal.aborted) console.error('Failed to analyze emphasis:', err);
+      return { emphasisWords: [], whisperedWords: [] };
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }, [isOnline, isNative]);
+
   const handleTextParsed = useCallback(async (parsed: ParsedText, title: string, source: 'paste' | 'file' | 'url') => {
     setIsAnalyzing(true);
 
@@ -294,6 +320,7 @@ const Index = () => {
       const existing = sessionStorage.getItem('kinxt_guest_doc');
       if (existing) {
         setShowLibraryLimitModal(true);
+        setIsAnalyzing(false);
         return;
       }
     }
@@ -344,7 +371,7 @@ const Index = () => {
       totalReadingTime: 0,
       isEbook: false, // Pasted text is never an ebook
     });
-  }, []);
+  }, [user, proGate, analyzeEmphasis]);
 
   const handleEbookSelect = useCallback(async (
     parsed: ParsedText,
@@ -367,6 +394,7 @@ const Index = () => {
       const existing = sessionStorage.getItem('kinxt_guest_doc');
       if (existing) {
         setShowLibraryLimitModal(true);
+        setIsAnalyzing(false);
         return;
       }
     }
@@ -418,7 +446,7 @@ const Index = () => {
       initialProgress: startProgress,
       isEbook: true,
     });
-  }, []);
+  }, [user, proGate, analyzeEmphasis]);
 
   // Attribution is now handled within KineticPlayer
 
@@ -445,6 +473,7 @@ const Index = () => {
       const existing = sessionStorage.getItem('kinxt_guest_doc');
       if (existing) {
         setShowLibraryLimitModal(true);
+        setIsAnalyzing(false);
         return;
       }
     }
@@ -545,28 +574,7 @@ const Index = () => {
       }
     });
 
-  }, []);
-
-  const analyzeEmphasis = async (text: string): Promise<EmphasisAnalysis> => {
-    if (!isOnline) {
-      console.log("Offline: Skipping AI emphasis analysis");
-      return { emphasisWords: [], whisperedWords: [] };
-    }
-    try {
-      const { data, error } = await supabase.functions.invoke('analyze-emphasis', {
-        body: { text },
-      });
-
-      if (error) throw error;
-      return {
-        emphasisWords: (data as any).emphasisWords || [],
-        whisperedWords: (data as any).whisperedWords || [],
-      };
-    } catch (err) {
-      console.error('Failed to analyze emphasis:', err);
-      return { emphasisWords: [], whisperedWords: [] };
-    }
-  };
+  }, [user, proGate, analyzeEmphasis]);
 
   const handleSelectDocument = useCallback(async (doc: SavedDocument) => {
     const isCreatorSaved = !!doc.creatorExperience;
@@ -636,7 +644,7 @@ const Index = () => {
       isEbook: doc.fileType === 'epub',
       creatorExperience,
     });
-  }, []);
+  }, [isOnline, analyzeEmphasis]);
 
   // ── Reading-position persistence ──────────────────────────────────────────
   // Mirror the position to localStorage instantly on every word (synchronous,
@@ -1033,7 +1041,7 @@ const Index = () => {
                 <WebHomeIndex
                   chapter={activeTab}
                   onChapter={setActiveTab}
-                  title={<AnimatedTitle enabled={!onboardingReopened} />}
+                  title={<AnimatedTitle editorialWordmark enabled={!onboardingReopened} />}
                   shortcut={<CreatorHomeShortcut />}
                 />
               )}
@@ -1084,7 +1092,7 @@ const Index = () => {
                   >
                     {activeTab === 'my-texts' ? (
                       <div className="space-y-6">
-                        <TextInput onTextParsed={handleTextParsed} />
+                        <TextInput onTextParsed={handleTextParsed} submitLabel={isNative ? undefined : "Open reader"} opening={!isNative && isAnalyzing} />
                         <DocumentHistory
                           onSelectDocument={handleSelectDocument}
                           onShare={handleShareClick}

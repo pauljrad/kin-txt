@@ -4,6 +4,7 @@
   --frame-y: 0px;
   position: relative;
   isolation: isolate;
+  touch-action: pan-y pinch-zoom;
   display: grid;
   grid-template-rows: auto minmax(6.5rem, 1fr) auto auto;
   align-content: center;

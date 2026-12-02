@@ -62,6 +62,8 @@ export interface SavedDocument {
   fileType?: string;
   isOffline?: boolean;
   creatorExperience?: CreatorExperience;
+  emphasisWords?: string[];
+  whisperedWords?: string[];
 }
 
 // Detect category based on source, file type, and content characteristics

@@ -18,6 +18,7 @@ export function WebHomeIndex({ chapter, onChapter, title, shortcut }: {
   shortcut: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const reduced = useReducedMotion();
   const [tilt, setTilt] = useState(false);
   const [tiltMessage, setTiltMessage] = useState('');
@@ -78,9 +79,29 @@ export function WebHomeIndex({ chapter, onChapter, title, shortcut }: {
     stage.current?.style.setProperty('--frame-y', ((event.clientY - bounds.top) / bounds.height - 0.5) * 12 + 'px');
   }
 
+  function startSwipe(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'touch' || !event.isPrimary ||
+        (event.target instanceof Element && event.target.closest('button, a, [role="button"]'))) return;
+    touchStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  }
+
+  function finishSwipe(event: PointerEvent<HTMLDivElement>) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 54 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const next = chapters[chapters.indexOf(selected) + (dx < 0 ? 1 : -1)];
+    if (next) onChapter(next.id);
+  }
+
   return (
     <div className="kh-index">
-      <div className="kh-frame" data-chapter={chapter} ref={stage} onPointerMove={point} onPointerLeave={() => { if (!tilt) resetMotion(); }}>
+      <div className="kh-frame" data-chapter={chapter} ref={stage}
+        onPointerMove={point} onPointerDown={startSwipe} onPointerUp={finishSwipe}
+        onPointerCancel={() => { touchStart.current = null; }}
+        onPointerLeave={() => { if (!tilt) resetMotion(); }}>
         <div className="kh-plates" aria-hidden="true">
           <span className="kh-plate kh-plate-a" />
           <span className="kh-plate kh-plate-b" />
