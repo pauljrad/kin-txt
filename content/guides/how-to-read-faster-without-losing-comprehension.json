@@ -1,6 +1,6 @@
 {
   "title": "How to read faster without losing comprehension",
-  "description": "Use a short baseline, adjust your pace in small steps and check what you remember. A practical alternative to unrealistic speed-reading claims.",
+  "description": "Try a 100-word passage, calculate your reading speed and check what you understood. Use the result to choose a comfortable pace for your next chapter.",
   "category": "Reading",
   "date": "2026-11-26",
   "intro": "Reading faster is useful only when the meaning comes with you. Research does not support the idea that most people can double or triple their speed and keep the same understanding, but you can learn where your own comfortable range sits. This guide gives you a simple way to test pace without turning reading into a race.",
@@ -9,7 +9,22 @@
       "heading": "Decide what you need from the text",
       "paragraphs": [
         "A novel, a contract and a news briefing do not ask for the same kind of reading. Before you begin, decide whether you need the main idea, an accurate account of the argument or details you could explain later. Skimming can be sensible when you only need an overview. It is a poor substitute for careful reading when the details matter.",
-        "Pick a passage of about five minutes at your normal pace. Use something unfamiliar but not unusually difficult. When you finish, look away and write the main point plus three details. This is your baseline: not a universal words-per-minute target, but a record of what you understood."
+        "For a quick first attempt, use the passage below. If you already know it, choose an unfamiliar passage from a book of your own. Time only the reading. Looking back while you read counts as reading time."
+      ]
+    },
+    {
+      "heading": "Try a 100-word reading speed test",
+      "paragraphs": [
+        "Start a timer at the first word of the next paragraph and stop at the last. Then cover the passage. What kept Mara on the pier? How many pears went aboard? What was wrong with her daughter’s bicycle?",
+        "When the ferry bell rang, Mara was on the pier with a crate of pears. The deckhand had room for the fruit but no room for her bicycle. She could have locked it to the rail and sailed with the crate. Instead she took six pears from the top, handed them to the cook and wheeled the rest back up the hill. At the school gate her daughter was waiting with a flat tyre. The cook would have enough fruit for a tart, and there was still time for the two of them to walk the bicycles home before dark."
+      ]
+    },
+    {
+      "heading": "Work out your words per minute and check your recall",
+      "paragraphs": [
+        "Divide the word count by your reading time in seconds and multiply by 60. For this passage, 30 seconds gives 200 words per minute. At 40 seconds, it gives 150. Leave the time you spend answering questions out of the calculation.",
+        "The ferry had space for the pears, but the deckhand could not take Mara’s bicycle. Six pears went to the cook. Her daughter had a flat tyre. If you remember the six pears but thought the whole crate sailed, you caught a detail and missed the decision that shaped the scene.",
+        "For a second attempt, choose an unfamiliar passage of similar difficulty. Rereading Mara’s story will feel easier because you already know what happens. For a steadier estimate, time a few pages of a free ebook and use the word count for those pages in the same calculation."
       ]
     },
     {
@@ -40,7 +55,7 @@
       "url": "/blog/how-to-concentrate-on-reading"
     },
     {
-      "label": "How to read ebooks for free with a library card or a browser",
+      "label": "Find a free ebook for a longer timed reading session",
       "url": "/blog/how-to-read-ebooks-for-free"
     }
   ],
@@ -57,5 +72,6 @@
       "label": "PubMed · Eye movements during regular reading, thorough reading and skimming",
       "url": "https://pubmed.ncbi.nlm.nih.gov/33828678/"
     }
-  ]
+  ],
+  "modified": "2026-12-02"
 }

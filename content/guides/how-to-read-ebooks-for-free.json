@@ -46,6 +46,11 @@
     {
       "label": "Already downloaded an EPUB? Open it on your iPhone and check offline access",
       "url": "/blog/how-to-open-an-epub-file-on-iphone"
+    },
+    {
+      "label": "Picked a chapter? Measure your reading pace and check what you remember",
+      "url": "/blog/how-to-read-faster-without-losing-comprehension"
     }
-  ]
+  ],
+  "modified": "2026-12-02"
 }
