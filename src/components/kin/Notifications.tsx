@@ -25,7 +25,8 @@ interface Notification {
     clubName?: string; // Enriched data for club notifications
 }
 
-export const Notifications = ({ onOpenDocument, onStartPongGame }: {
+export const Notifications = ({ onOpenDocument, onStartPongGame, triggerClassName }: {
+    triggerClassName?: string;
     onOpenDocument?: (id: string) => void;
     onStartPongGame?: (sessionId: string, opponentId: string, isHost: boolean) => void;
 }) => {
@@ -110,6 +111,7 @@ export const Notifications = ({ onOpenDocument, onStartPongGame }: {
     };
 
     useEffect(() => {
+        if (!user) return;
         fetchNotifications();
 
         const channel = supabase
@@ -316,16 +318,17 @@ export const Notifications = ({ onOpenDocument, onStartPongGame }: {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <button className="toolbar-button group relative">
+                <button className={triggerClassName ?? "toolbar-button group relative"} aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}>
                     <Bell className="h-4 w-4 sm:h-5 sm:w-5 group-hover:scale-110 transition-transform" />
+                    {triggerClassName && <span>Notifications</span>}
                     {unreadCount > 0 && (
-                        <Badge className="absolute -top-1 -right-1 h-3.5 w-3.5 sm:h-4 sm:w-4 p-0 flex items-center justify-center bg-red-500 text-[8px] sm:text-[10px] text-white border-none">
+                        <Badge className={triggerClassName ? "kh-unread" : "absolute -top-1 -right-1 h-3.5 w-3.5 sm:h-4 sm:w-4 p-0 flex items-center justify-center bg-red-500 text-[8px] sm:text-[10px] text-white border-none"}>
                             {unreadCount}
                         </Badge>
                     )}
                 </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 bg-card border-border text-card-foreground">
+            <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)] bg-card border-border text-card-foreground">
                 <DropdownMenuLabel>Notifications</DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-border" />
                 {notifications.length === 0 ? (

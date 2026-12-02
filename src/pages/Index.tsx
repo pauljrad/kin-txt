@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AnimatedTitle } from '@/components/AnimatedTitle';
+import { WebHomeIndex, WebHomeMenu, homeMenuItemClass } from '@/components/WebHomeIndex';
 import { CreatorHomeShortcut } from '@/components/CreatorHomeShortcut';
 import { usePullGesture } from '@/hooks/usePullGesture';
 import { ParsedText, processTextStyles, filterEmphasis } from '@/lib/textParser';
@@ -158,7 +159,7 @@ const Index = () => {
   // Use shared pull-down gesture hook (only when no document is active). Disable it
   // while first-launch onboarding/splash is showing — the splash runs its own
   // instance, and two competing instances cancel each other's hold-to-Pong timer.
-  usePullGesture(!activeDocument && hasCompletedOnboarding !== false && !showStartupSplash);
+  usePullGesture(!activeDocument && (isNative ? hasCompletedOnboarding !== false && !showStartupSplash : !onboardingReopened));
 
   const headerRef = useRef<HTMLDivElement | null>(null);
   const [headerHeight, setHeaderHeight] = useState(0); // Start at 0, will be measured
@@ -929,7 +930,7 @@ const Index = () => {
     >
 
       {/* First-launch onboarding — native app only. Web (kin-txt.com) is unaffected. */}
-      {isNative && hasCompletedOnboarding === false && (
+      {(isNative || onboardingReopened) && hasCompletedOnboarding === false && (
         <Onboarding
           currentStep={currentStep}
           onNext={nextStep}
@@ -975,6 +976,33 @@ const Index = () => {
         onGenerateLink={handleGenerateShareLink}
       />
 
+      {!isNative && !activeDocument && (
+        <WebHomeMenu hidden={isPongGameActive}>
+          {(close) => (
+            <>
+              {!user && <button type="button" className={homeMenuItemClass} onClick={() => { close(); handleLoginClick(); }}>Log in / Join Pro</button>}
+              {user && (
+                <>
+                  <Notifications
+                    triggerClassName={homeMenuItemClass}
+                    onOpenDocument={(id) => { close(); handleOpenDocumentById(id); }}
+                    onStartPongGame={(sessionId, opponentId, isHost) => {
+                      close();
+                      setKinSession({ id: sessionId, opponentId, isHost });
+                      setIsPongGameActive(true);
+                    }}
+                  />
+                  <KinProfileLayout triggerClassName={homeMenuItemClass} />
+                  <KinUnifiedLayout triggerClassName={homeMenuItemClass} onViewProfile={(id) => { close(); setActiveProfile(id); }} />
+                </>
+              )}
+              <button type="button" className={homeMenuItemClass} onClick={() => { close(); openOnboarding(); }}>How it works</button>
+              {user && <button type="button" className={homeMenuItemClass} onClick={handleSignOut}>Sign out</button>}
+            </>
+          )}
+        </WebHomeMenu>
+      )}
+
       <AnimatePresence mode="wait">
         {!activeDocument ? (
           <motion.div
@@ -982,7 +1010,7 @@ const Index = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="w-full flex flex-col items-center px-4 pt-24 sm:pt-28"
+            className={`w-full flex flex-col items-center px-4 ${isNative ? "pt-24 sm:pt-28" : "pt-[4.25rem] sm:pt-20"}`}
           >
             {!isOnline && (
               <motion.div 
@@ -996,12 +1024,23 @@ const Index = () => {
             )}
             {/* Main Content Area */}
             <div className="w-full max-w-2xl mx-auto flex flex-col items-center">
-              <AnimatedTitle enabled={hasCompletedOnboarding !== false && !showStartupSplash} />
-              <CreatorHomeShortcut />
+              {isNative ? (
+                <>
+                  <AnimatedTitle enabled={hasCompletedOnboarding !== false && !showStartupSplash} />
+                  <CreatorHomeShortcut />
+                </>
+              ) : (
+                <WebHomeIndex
+                  chapter={activeTab}
+                  onChapter={setActiveTab}
+                  title={<AnimatedTitle enabled={!onboardingReopened} />}
+                  shortcut={<CreatorHomeShortcut />}
+                />
+              )}
 
               <div className="w-full space-y-5 mt-4">
-                {/* Tabs */}
-                <div className="grid grid-cols-3 gap-2 w-full max-w-lg mx-auto mb-2">
+                {/* Native navigation stays unchanged until the web design is approved. */}
+                {isNative && <div className="grid grid-cols-3 gap-2 w-full max-w-lg mx-auto mb-2">
                   <button
                     onClick={() => setActiveTab('my-texts')}
                     className={`min-w-0 h-10 flex items-center justify-center gap-1.5 px-2 sm:px-3 rounded-xl text-[13px] sm:text-sm whitespace-nowrap transition-all ${activeTab === 'my-texts'
@@ -1033,7 +1072,7 @@ const Index = () => {
                     <Newspaper className="w-3.5 h-3.5 shrink-0" />
                     <span className="whitespace-nowrap leading-none">News</span>
                   </button>
-                </div>
+                </div>}
 
                 <AnimatePresence mode="wait">
                   <motion.div
@@ -1107,10 +1146,10 @@ const Index = () => {
       </Dialog>
 
       {/* The active reader owns its auto-hiding theme control. */}
-      {!activeDocument && <ThemeToggle />}
+      {isNative && !activeDocument && <ThemeToggle />}
 
       {/* Top Left Button: Sign Out (User) or Login (Guest) */}
-      {!activeDocument && (
+      {isNative && !activeDocument && (
         user ? (
           <motion.button
             onClick={handleSignOut}
@@ -1141,7 +1180,7 @@ const Index = () => {
       )}
 
       {/* Notifications - Top Right (right-28) */}
-      {!activeDocument && (
+      {isNative && !activeDocument && (
         <div
           className="absolute right-28 z-50 flex items-center justify-center p-0"
           style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
@@ -1158,21 +1197,21 @@ const Index = () => {
       )}
 
       {/* KiN-Profile - Top Right (right-52) */}
-      {!activeDocument && (
+      {isNative && !activeDocument && (
         <div onClick={() => { if (proGate) { setShowKinProfileModal(true); return; } }} className="cursor-pointer">
           <KinProfileLayout />
         </div>
       )}
 
       {/* KiN - Unified Menu - Top Right (right-40) */}
-      {!activeDocument && !isPongGameActive && (
+      {isNative && !activeDocument && !isPongGameActive && (
         <div onClick={() => { if (proGate) { setShowKinClubModal(true); return; } }} className="cursor-pointer">
           <KinUnifiedLayout onViewProfile={setActiveProfile} />
         </div>
       )}
 
       {/* Info Button - Top Right (right-16) */}
-      {!activeDocument && (
+      {isNative && !activeDocument && (
         <motion.button
           onClick={openOnboarding}
           animate={{

@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { KinClubsView } from "./KinClubsView";
 import { KinNetworkView } from "./KinNetworkView";
 
-export const KinUnifiedLayout = ({ onViewProfile }: { onViewProfile?: (userId: string) => void }) => {
+export const KinUnifiedLayout = ({ onViewProfile, triggerClassName }: { onViewProfile?: (userId: string) => void; triggerClassName?: string }) => {
     const [open, setOpen] = useState(false);
     const [activeTab, setActiveTab] = useState("network");
     const [createClubOpen, setCreateClubOpen] = useState(false);
@@ -22,11 +22,11 @@ export const KinUnifiedLayout = ({ onViewProfile }: { onViewProfile?: (userId: s
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
                 <button
-                    className="absolute right-40 z-50 toolbar-button"
-                    style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
+                    className={triggerClassName ?? "absolute right-40 z-50 toolbar-button"}
+                    style={triggerClassName ? undefined : { top: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
                 >
                     <Users className="h-4 w-4 sm:h-5 sm:w-5" />
-                    <span className="sr-only">KiN</span>
+                    <span className={triggerClassName ? undefined : "sr-only"}>{triggerClassName ? "KiN network" : "KiN"}</span>
                 </button>
             </SheetTrigger>
             <SheetContent className="bg-card text-foreground w-full sm:max-w-4xl p-0 overflow-hidden flex flex-col items-stretch focus-visible:outline-none focus:outline-none">
