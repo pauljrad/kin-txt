@@ -38,6 +38,10 @@
     {
       "label": "Need an ebook to try? Find free classics and library loans",
       "url": "/blog/how-to-read-ebooks-for-free"
+    },
+    {
+      "label": "Using an Android phone as well? Open the EPUB locally or sync it with Play Books",
+      "url": "/blog/how-to-open-an-epub-file-on-android"
     }
   ],
   "sources": [
@@ -54,5 +58,6 @@
       "url": "https://www.idownloadblog.com/2026/04/27/fix-epub-file-issues-ios/"
     }
   ],
-  "showAppBanner": true
+  "showAppBanner": true,
+  "modified": "2026-12-03"
 }

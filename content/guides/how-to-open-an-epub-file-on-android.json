@@ -1,0 +1,63 @@
+{
+  "title": "How to open an EPUB on Android and read it offline",
+  "description": "Open a downloaded EPUB on your Android phone, keep it on the device or sync it with Play Books, and check it will open before you lose Wi-Fi.",
+  "category": "Reading",
+  "date": "2026-12-03",
+  "intro": "For a book you want to read on one Android phone, open the downloaded EPUB in a local reader such as ReadEra. To pick up the same book on a second device, upload it to Google Play Books. Start with the file in Downloads. Searching for the title in the Play Store can take you to a copy you would have to buy again.",
+  "sections": [
+    {
+      "heading": "Keep the book on this phone",
+      "paragraphs": [
+        "Open Files or your phone’s file manager, go to Downloads and find the filename ending in .epub. If you received the book as an email attachment, save the attachment first. A receipt or a link to a bookshop is a step short of the book itself.",
+        "ReadEra’s free Android reader opens EPUBs offline without an account. With the reader installed, tap the file and choose ReadEra if Android offers a choice. You can also open ReadEra and look through the books it detects. Look for the title and author printed inside the book, especially if the download has an unhelpful name like volume01.epub.",
+        "Keep that file when tidying Downloads. ReadEra reads the original on your device. A bookmark remembers where you stopped, but it cannot supply a missing chapter if you delete the book."
+      ]
+    },
+    {
+      "heading": "Put a copy on your other devices",
+      "paragraphs": [
+        "Suppose you read on a phone on the bus and on a tablet at home. In the phone’s file manager, open the EPUB’s menu, choose Open with, then Play Books or Upload to Play Books. This sends a copy to the Google account you’re using. Choose the account you use on the tablet as well.",
+        "In Play Books, go to Library, then Uploads. Look there before trying the upload again. If the book appears on the phone but not the tablet, check the account on the tablet. You can leave the PDF upload setting alone for an EPUB."
+      ]
+    },
+    {
+      "heading": "Test the next chapter before a journey",
+      "paragraphs": [
+        "In Play Books, find the book in your library and select Download if it hasn’t already been saved on this device. Wait for the downloaded icon. With a local reader, make sure the EPUB itself is on the phone.",
+        "Try this before leaving home: open chapter one, turn on flight mode with Wi-Fi off, close the book and open chapter two from the contents. Seeing a cover only tells you that the reader knows the title. Opening a chapter you haven’t visited tells you whether you can carry on reading. Restore your connection after the test."
+      ]
+    },
+    {
+      "heading": "If tapping the file sends you in circles",
+      "paragraphs": [
+        "Check the file details first. If what you saved is a web page, go back to the download page and choose the EPUB edition. For a library loan that opens in the library’s own app, read it there. Changing the filename won’t turn a loan receipt into a portable ebook.",
+        "If one EPUB fails, try another unprotected EPUB from a source you trust. If that one opens, download a fresh copy of the first title. If neither opens, check which app Android is using before replacing either book.",
+        "Once the file opens, try the first paragraph in the view you usually use. If you’d like to see how the same words feel with paced playback, open this guide in KiN-TXT’s Word or Page mode above. Both work in your browser."
+      ]
+    }
+  ],
+  "related": [
+    {
+      "label": "Looking for a book to try? Find a free ebook you can download or borrow",
+      "url": "/blog/how-to-read-ebooks-for-free"
+    },
+    {
+      "label": "Opening the same EPUB on an iPhone? Find it in Files and add it to Books",
+      "url": "/blog/how-to-open-an-epub-file-on-iphone"
+    }
+  ],
+  "sources": [
+    {
+      "label": "Google Play Help · Upload EPUB files on Android",
+      "url": "https://support.google.com/googleplay/answer/11012086?hl=en&co=GENIE.Platform%3DAndroid"
+    },
+    {
+      "label": "Google Play Help · Download a book for offline reading",
+      "url": "https://support.google.com/googleplay/answer/16914689?hl=en-GB"
+    },
+    {
+      "label": "ReadEra · Local files and offline reading on Android",
+      "url": "https://play.google.com/store/apps/details?hl=en-US&id=org.readera&pli=1"
+    }
+  ]
+}
