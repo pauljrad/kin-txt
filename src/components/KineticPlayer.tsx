@@ -28,6 +28,7 @@ interface KineticPlayerProps {
   parsedText: ParsedText;
   documentId?: string;
   guideSlug?: string;
+  renderSampleCompletion?: (mode: 'word' | 'page') => React.ReactNode;
   initialView?: 'word' | 'page';
   initialProgress?: { paragraph: number; word: number };
   emphasisWords?: string[];
@@ -59,6 +60,7 @@ function KineticPlayerCore({
   initialProgress,
   initialView,
   guideSlug,
+  renderSampleCompletion,
   emphasisWords = [],
   whisperedWords = [],
   initialTotalReadingTime = 0,
@@ -2718,12 +2720,13 @@ function KineticPlayerCore({
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ delay: 0.1, duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
-              className="glass-panel p-8 flex flex-col items-center max-w-[280px] w-full"
+              className={renderSampleCompletion ? "glass-panel p-7 flex flex-col items-center w-[calc(100%-2rem)] max-w-sm" : "glass-panel p-8 flex flex-col items-center max-w-[280px] w-full"}
             >
-              <h2 className="text-2xl font-display tracking-widest uppercase mb-1 text-foreground">Finished</h2>
+              <h2 className="text-2xl font-display tracking-widest uppercase mb-1 text-foreground">{renderSampleCompletion ? "Sample complete" : "Finished"}</h2>
               <p className="text-sm text-muted-foreground mb-6 font-medium tracking-wide">{totalWords} words</p>
               
               <div className="flex flex-col gap-3 w-full">
+                {renderSampleCompletion?.(pageMode ? 'page' : 'word')}
                 <button
                   onClick={() => {
                     void persistReadingTime(true);
@@ -2731,7 +2734,7 @@ function KineticPlayerCore({
                   }}
                   className="control-button w-full py-3.5 text-sm font-semibold tracking-wide"
                 >
-                  Return to Library
+                  {guideSlug ? 'Return to guide' : 'Return to Library'}
                 </button>
                 <button
                   onClick={handleRestart}

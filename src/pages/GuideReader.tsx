@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { trackMarketingEvent } from '@/lib/marketingAnalytics';
 import { KineticPlayer } from '@/components/KineticPlayer';
 import { parseTextContent, processTextStyles, type ProcessedTextResult } from '@/lib/textParser';
 
@@ -35,8 +36,30 @@ function ArticlePlayer({ slug, view, excerpt }: { slug: string; view: 'word' | '
         new URL(document.referrer).pathname.replace(/\/$/, '') === path && history.length > 1) history.back();
     else location.replace(path);
   }
+  function sampleNext(mode: 'word' | 'page') {
+    const other = mode === 'word' ? 'page' : 'word';
+    const sampleLink = '/guide-reader?' + new URLSearchParams({ article: slug, mode: other, excerpt: '1' });
+    const track = (action: string) => {
+      // Preview clicks are not real prospects and must not count towards this test.
+      if (window.location.hostname !== 'kin-txt.com') return;
+      trackMarketingEvent('guide_sample_next_click', { guide_slug: slug, mode, action });
+    };
+    return <>
+      <Link to={sampleLink} onClick={() => track('compare_mode')} className="control-button w-full py-3 text-center text-sm font-semibold">
+        Try {other === 'page' ? 'Page' : 'Word'} mode
+      </Link>
+      <Link to="/home" onClick={() => track('open_reader')} className="control-button-secondary w-full py-3 text-center text-sm">
+        Open the free reader
+      </Link>
+      <Link to="/pricing" onClick={() => track('see_pro')} className="text-sm text-center underline underline-offset-4 px-2 py-2">
+        See KiN-TXT Pro
+      </Link>
+    </>;
+  }
+
   return <div className="fixed inset-0 z-50 bg-background">
     <KineticPlayer parsedText={article.cleanedText} guideSlug={slug} initialView={view} onBack={returnToGuide}
+      renderSampleCompletion={excerpt ? sampleNext : undefined}
       emphasisWords={article.detectedEmphasis} whisperedWords={article.detectedWhispered} />
   </div>;
 }
