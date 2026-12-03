@@ -3,7 +3,8 @@
   "description": "Try a 100-word passage, calculate your reading speed and check what you understood. Use the result to choose a comfortable pace for your next chapter.",
   "category": "Reading",
   "date": "2026-11-26",
-  "intro": "Reading faster is useful only when the meaning comes with you. Research does not support the idea that most people can double or triple their speed and keep the same understanding, but you can learn where your own comfortable range sits. This guide gives you a simple way to test pace without turning reading into a race.",
+  "intro": "Reading faster is useful only when the meaning comes with you. Research does not support the idea that most people can double or triple their speed and keep the same understanding, but you can learn where your own comfortable range sits. This guide gives you a simple way to test pace without turning reading into a race. Try the two lines below in Word mode or Page mode before the longer test. After reading, ask yourself what made the coat important.",
+  "sample": "The train pulled out of the station with his coat still on the seat. In its pocket was the key to the flat he had just left unlocked.",
   "sections": [
     {
       "heading": "Decide what you need from the text",
@@ -73,5 +74,5 @@
       "url": "https://pubmed.ncbi.nlm.nih.gov/33828678/"
     }
   ],
-  "modified": "2026-12-02"
+  "modified": "2026-12-03"
 }
