@@ -9,4 +9,8 @@
 #scenes .scene:first-child p .selected-txt-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;font-size:15px;line-height:1.35;letter-spacing:.2px;animation:txt-reveal .17s ease-out}@keyframes txt-reveal{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 #hint[data-wheel=true]{white-space:pre-line;line-height:1.6}
 #scenes .scene:first-child p[data-detail]::after{content:attr(data-detail);display:block;font:9px monospace;letter-spacing:1.3px;color:#aaa;position:absolute;top:44px;left:0;white-space:nowrap}
+
+/* Warm antique brass distinguishes in-progress TXTs; history stays original monochrome. */
+#scenes .scene:first-child p[data-category=reading] .selected-txt-title{color:#e7c994}
+#scenes .scene:first-child p[data-category=reading][data-detail]::after{color:#d7b477}
 </style></head><body><div id="stage"><canvas id="film"></canvas><button class="brand" id="brand" aria-label="Open index" aria-expanded="false"><span>KiN</span><span>-</span><span>TXT</span></button><div class="meta">CINEMA OF WORDS</div><div id="scenes"></div><button id="wheel-centre" aria-label="Select current TXT" type="button" hidden disabled></button><div class="hint" id="hint">MOVE THROUGH THE WORDS</div><div class="edge"><button id="prev">PREVIOUS</button><span id="chapter">I — IV</span><button id="next">NEXT</button></div><section class="panel" id="panel" inert aria-hidden="true"><h1 id="pt"></h1><div id="items"></div><button class="back" id="back">RETURN TO THE FILM</button></section></div><div class="intro"><strong>KiN-TXT</strong></div><script type="module" src="/src/cinema.js"></script></body></html>
