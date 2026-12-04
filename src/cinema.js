@@ -5,7 +5,8 @@ const $=id=>document.getElementById(id),stage=$('stage'),c=$('film'),g=c.getCont
 const centre=$('wheel-centre'),readSubtitle=scenes[0].querySelector('p'),originalSubtitle=subs[0];
 let wheelAngle=0,wheelGesture=null,swipeGesture=null,pointerOwner=null,docs=[],selected=0,libraryState='loading',accountId=null,queryVersion=0,audio=null,pendingSound=false,browsing=false,sourceKind='none';
 const DETENT=Math.PI/8, BOUNDARY_DETENT=DETENT*1.65;
-let wheelResistance=0,wheelResistanceTarget=0,wheelEnergy=0,wheelCarry=0,wheelPulses=[];
+let wheelResistance=0,wheelResistanceTarget=0,wheelEnergy=0,wheelCarry=0;
+let wheelRenderAngle=0,wheelMotionTarget=0,wheelMotionAt=0,lastWheelFrame=0;
 function wheelGeometry(w=innerWidth,h=innerHeight){
   const scale=Math.min(w,h)/390;
   // Must match art() and the scene translation in frame(), including parallax.
@@ -84,37 +85,48 @@ function step(direction,delay=0){
   browsing=true;
   if(docs.length)selected=(selected+direction+docs.length)%docs.length;
   refreshDisplay();clickSound(delay,boundary);
-  if(!reduced){wheelPulses.push({at:Date.now(),direction,boundary});wheelPulses=wheelPulses.slice(-5)}
   if(boundary){
     wheelResistanceTarget=0;
     try{if(typeof navigator!=='undefined'&&navigator.vibrate)navigator.vibrate(24)}catch{}
   }
   return boundary;
 }
-// Brief staggered radial lifts; the original arcs return to their exact geometry at rest.
-// Moving bands are linked to rotation and detents, not random jitter.
-function ringResponse(index,now){
-  if(reduced)return {offset:0,weight:0};
-  const u=index/64;
-  let offset=Math.sin(index*.21-wheelAngle*3)*1.7*wheelEnergy,weight=0;
-  for(const pulse of wheelPulses){
-    const lag=(pulse.direction>0?u:1-u)*(pulse.boundary?80:52);
-    const t=(now-pulse.at-lag)/(pulse.boundary?235:155);
-    if(t<0||t>1)continue;
-    const wave=Math.sin(Math.PI*t)**2;
-    offset=Math.max(offset,wave*(pulse.boundary?14:6.5));
-    weight=Math.max(weight,wave*(pulse.boundary?.75:.38));
-  }
-  return {offset,weight};
+// The wheel is one continuous moving composition. The optical displacement is
+// driven by angular velocity, never triggered by the title detent.
+function recordWheelMotion(change){
+  if(reduced)return;
+  const now=Date.now(),dt=wheelMotionAt?Math.max(8,Math.min(55,now-wheelMotionAt)):16;
+  wheelMotionTarget=Math.min(1,Math.abs(change)*1000/(dt*3.5));
+  wheelMotionAt=now;
 }
-function wheelSnap(now){
-  if(reduced)return 0;
-  let snap=0;
-  for(const p of wheelPulses){
-    const t=(now-p.at)/(p.boundary?180:105);
-    if(t>=0&&t<1)snap+=p.direction*(p.boundary?.075:.015)*Math.sin(Math.PI*2*t)*(1-t);
-  }
-  return Math.max(-.09,Math.min(.09,snap));
+function updateWheelMotion(now){
+  const dt=lastWheelFrame?Math.max(1,Math.min(45,now-lastWheelFrame)):16;
+  lastWheelFrame=now;
+  if(reduced){wheelRenderAngle=wheelAngle;wheelEnergy=wheelResistance=0;return}
+  const ease=(from,to,ms)=>from+(to-from)*(-Math.expm1(-dt/ms));
+  const turning=wheelGesture&&!wheelGesture.centre&&wheelGesture.moved;
+  wheelRenderAngle=ease(wheelRenderAngle,wheelAngle,turning?28:56);
+  if(Math.abs(wheelRenderAngle-wheelAngle)<.0005)wheelRenderAngle=wheelAngle;
+  wheelResistance=ease(wheelResistance,wheelResistanceTarget,85);
+  if(Math.abs(wheelResistance-wheelResistanceTarget)<.0005)wheelResistance=wheelResistanceTarget;
+  const drive=now-wheelMotionAt<65?wheelMotionTarget:0;
+  wheelEnergy=ease(wheelEnergy,drive,drive>wheelEnergy?75:180);
+  if(wheelEnergy<.0007&&drive===0)wheelEnergy=0;
+}
+// Bauhaus-like eccentric concentric bands: broad, interrelated arcs drift
+// through one another as the wheel turns. Inner and outer radii stay fixed;
+// the original exact artwork is restored as the motion comes to rest.
+function ringResponse(index){
+  if(reduced||!wheelEnergy)return {offset:0,weight:0,x:0,y:0};
+  const u=index/64,envelope=Math.sin(Math.PI*u)*wheelEnergy;
+  const phase=index*.115-wheelRenderAngle*2.5;
+  const band=.5+.5*Math.cos(phase);
+  return {
+    offset:envelope*(.9+3.2*band),
+    weight:envelope*band*.36,
+    x:envelope*7.5*Math.cos(phase),
+    y:envelope*7.5*Math.sin(phase)
+  };
 }
 function selectTXT(){
   const doc=docs[selected];
@@ -135,7 +147,7 @@ centre.addEventListener('keydown',e=>{
   if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(e.key)){
     e.preventDefault();e.stopPropagation();unlockAudio();
     const direction=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
-    wheelAngle+=direction*detentThreshold(direction);wheelCarry=0;step(direction);
+    const change=direction*detentThreshold(direction);wheelAngle+=change;recordWheelMotion(change);wheelCarry=0;step(direction);
   }
 });
 async function loadLibrary(session){
@@ -189,8 +201,8 @@ function syncHint(){
   updateCentre(innerWidth,innerHeight);
 }
 function choose(n){current=Math.max(0,Math.min(3,n));target=current;$('chapter').textContent=roman[current]+' — IV';$('prev').disabled=current===0;$('next').disabled=current===3;syncHint()}
-function art(n,w,h,a){g.save();g.globalAlpha=a;g.translate(w*.69+px*20,h*.48+py*20);let s=Math.min(w,h)/390;g.scale(s,s);g.strokeStyle='#dedcd5';g.fillStyle='#dedcd5';g.lineWidth=.7;let seed=day%11;if(n===0){if(browsing&&docs[selected]&&status(docs[selected])==='reading')g.strokeStyle='#d7b477';const now=Date.now();g.rotate(-.35+px*.08+wheelAngle-wheelResistance+wheelSnap(now));for(let i=0;i<65;i++){const response=ringResponse(i,now);let r=32+i*3.8+response.offset;g.lineWidth=.7+response.weight;g.beginPath();g.arc(0,0,r,Math.PI*.1+Math.sin(i*.12+seed)*.6,Math.PI*1.85);g.stroke()}g.beginPath();g.arc(0,0,20,0,7);g.fill()}if(n===1){for(let i=0;i<29;i++){g.save();g.rotate(-.75+i*.05+px*.1);g.strokeRect(-90+i*2,-230+i*3,180-i*4,460-i*6);g.restore()}}if(n===2){g.rotate(-.3);g.beginPath();g.arc(0,0,177,0,7);g.stroke();for(let i=-7;i<=7;i++){let yy=i*23;g.beginPath();g.ellipse(0,yy,Math.sqrt(177*177-yy*yy),12+Math.abs(py)*6,0,0,7);g.stroke();g.beginPath();g.ellipse(0,0,Math.max(2,177*Math.abs(Math.cos(i*.19+px*.3))),177,0,0,7);g.stroke()}g.beginPath();g.arc(65+px*40,-58+py*30,5,0,7);g.fill()}if(n===3){for(let i=0;i<20;i++)for(let j=0;j<20;j++){let x=(i-9.5)*18,y=(j-9.5)*18;g.save();g.translate(x,y);g.rotate(Math.hypot(x-px*70,y-py*70)*.013+seed*.1);g.fillRect(-7,-.7,14,1.4);g.restore()}}g.restore()}
-function frame(){let w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2);wheelResistance=reduced?0:wheelResistance+(wheelResistanceTarget-wheelResistance)*.38;if(Math.abs(wheelResistance)<.0005)wheelResistance=0;wheelEnergy*=.83;if(wheelEnergy<.006)wheelEnergy=0;wheelPulses=wheelPulses.filter(p=>Date.now()-p.at<330);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);pos=reduced?target:pos+(target-pos)*.075;px+=(tx-px)*.06;py+=(ty-py)*.06;scenes.forEach((e,i)=>{let q=i-pos,a=Math.max(0,1-Math.abs(q));e.style.transform='translate3d('+q*w*.82+'px,0,0)';e.style.opacity=a;e.inert=Math.abs(q)>.45;e.querySelector('button').style.transform='translate('+px*5+'px,'+py*3+'px)';if(a>0){g.save();g.translate(q*w*.55,0);art(i,w,h,a*.58);g.restore()}});updateCentre(w,h);requestAnimationFrame(frame)}frame();choose(0);
+function art(n,w,h,a){g.save();g.globalAlpha=a;g.translate(w*.69+px*20,h*.48+py*20);let s=Math.min(w,h)/390;g.scale(s,s);g.strokeStyle='#dedcd5';g.fillStyle='#dedcd5';g.lineWidth=.7;let seed=day%11;if(n===0){if(browsing&&docs[selected]&&status(docs[selected])==='reading')g.strokeStyle='#d7b477';g.rotate(-.35+px*.08+wheelRenderAngle-wheelResistance);for(let i=0;i<65;i++){const response=ringResponse(i);let r=32+i*3.8+response.offset;g.lineWidth=.7+response.weight;g.beginPath();g.arc(response.x,response.y,r,Math.PI*.1+Math.sin(i*.12+seed)*.6,Math.PI*1.85);g.stroke()}g.beginPath();g.arc(0,0,20,0,7);g.fill()}if(n===1){for(let i=0;i<29;i++){g.save();g.rotate(-.75+i*.05+px*.1);g.strokeRect(-90+i*2,-230+i*3,180-i*4,460-i*6);g.restore()}}if(n===2){g.rotate(-.3);g.beginPath();g.arc(0,0,177,0,7);g.stroke();for(let i=-7;i<=7;i++){let yy=i*23;g.beginPath();g.ellipse(0,yy,Math.sqrt(177*177-yy*yy),12+Math.abs(py)*6,0,0,7);g.stroke();g.beginPath();g.ellipse(0,0,Math.max(2,177*Math.abs(Math.cos(i*.19+px*.3))),177,0,0,7);g.stroke()}g.beginPath();g.arc(65+px*40,-58+py*30,5,0,7);g.fill()}if(n===3){for(let i=0;i<20;i++)for(let j=0;j<20;j++){let x=(i-9.5)*18,y=(j-9.5)*18;g.save();g.translate(x,y);g.rotate(Math.hypot(x-px*70,y-py*70)*.013+seed*.1);g.fillRect(-7,-.7,14,1.4);g.restore()}}g.restore()}
+function frame(){let w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2);updateWheelMotion(Date.now());if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);pos=reduced?target:pos+(target-pos)*.075;px+=(tx-px)*.06;py+=(ty-py)*.06;scenes.forEach((e,i)=>{let q=i-pos,a=Math.max(0,1-Math.abs(q));e.style.transform='translate3d('+q*w*.82+'px,0,0)';e.style.opacity=a;e.inert=Math.abs(q)>.45;e.querySelector('button').style.transform='translate('+px*5+'px,'+py*3+'px)';if(a>0){g.save();g.translate(q*w*.55,0);art(i,w,h,a*.58);g.restore()}});updateCentre(w,h);requestAnimationFrame(frame)}frame();choose(0);
 function angular(x,y,l){return Math.atan2(y-l.y,x-l.x)}
 stage.addEventListener('pointerdown',e=>{
   if(opened||!e.isPrimary||e.button!==0||pointerOwner!==null||e.target.closest('.brand,.edge,.panel'))return;
@@ -199,7 +211,7 @@ stage.addEventListener('pointerdown',e=>{
   if(current===0&&Math.abs(pos)<.06&&distance<=l.r&&distance>l.centre&&e.clientX>28&&!e.target.closest('.scene button')){
     // A gesture beginning on the ring stays a rotation, even if the finger goes outside.
     pointerOwner='wheel';wheelGesture={id:e.pointerId,last:angular(e.clientX,e.clientY,l),carry:wheelCarry,startX:e.clientX,startY:e.clientY,moved:false};
-    tx=px;ty=py;unlockAudio();return;
+    tx=px;ty=py;wheelMotionAt=0;wheelMotionTarget=0;unlockAudio();return;
   }
   if(current===0&&Math.abs(pos)<.06&&(distance<=l.centre||e.target===centre)){
     // A centre press is select-only, even without an active session.
@@ -222,7 +234,7 @@ stage.addEventListener('pointermove',e=>{
     let change=angle-wheelGesture.last;
     if(change>Math.PI)change-=2*Math.PI;if(change<-Math.PI)change+=2*Math.PI;
     wheelGesture.last=angle;wheelAngle+=change;wheelGesture.carry+=change;
-    if(!reduced)wheelEnergy=Math.max(wheelEnergy,Math.min(1,Math.abs(change)*7));
+    recordWheelMotion(change);
     let batch=0;
     while(batch<8){
       const direction=Math.sign(wheelGesture.carry);
@@ -247,7 +259,7 @@ stage.addEventListener('pointermove',e=>{
 });
 function endPointer(e,cancel=false){
   if(wheelGesture?.id===e.pointerId){
-    const gesture=wheelGesture;wheelGesture=null;pointerOwner=null;wheelResistanceTarget=0;
+    const gesture=wheelGesture;wheelGesture=null;pointerOwner=null;wheelResistanceTarget=0;wheelMotionTarget=0;
     if(!cancel&&gesture.centre&&!gesture.moved)selectTXT();
     if(gesture.moved){dx=100;setTimeout(()=>dx=0,100)}
     return;
