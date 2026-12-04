@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 const $=id=>document.getElementById(id),stage=$('stage'),c=$('film'),g=c.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const titles=['Read.','Dis<br>cover.','World.','Yours.'],subs=['Continue the thought.','Literature without borders.','Voices from elsewhere.','A collection of your own.'],roman=['I','II','III','IV'];let current=0,pos=0,target=0,drag=null,dx=0,px=0,py=0,tx=0,ty=0,opened=false,tilt=false,day=Math.floor(Date.now()/86400000);const scenes=titles.map((t,i)=>{let e=document.createElement('div');e.className='scene';e.innerHTML='<small>CHAPTER '+roman[i]+'</small><button aria-label="'+t.replace('<br>','')+'">'+t+'</button><p>'+subs[i]+'</p>';e.querySelector('button').onclick=()=>{if(Math.abs(dx)<12)open(i)};$('scenes').append(e);return e});
 // The centre hit area follows the original artwork; it is never painted.
 const centre=$('wheel-centre'),readSubtitle=scenes[0].querySelector('p'),originalSubtitle=subs[0];
-let wheelAngle=0,wheelGesture=null,swipeGesture=null,pointerOwner=null,docs=[],selected=0,libraryState='loading',accountId=null,queryVersion=0,audio=null,browsing=false;
+let wheelAngle=0,wheelGesture=null,swipeGesture=null,pointerOwner=null,docs=[],selected=0,libraryState='loading',accountId=null,queryVersion=0,audio=null,pendingSound=false,browsing=false,sourceKind='none';
 const DETENT=Math.PI/8;
 function wheelGeometry(w=innerWidth,h=innerHeight){
   const scale=Math.min(w,h)/390;
@@ -44,17 +44,19 @@ function refreshDisplay(){
   updateCentre(innerWidth,innerHeight);
 }
 function unlockAudio(){
-  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch{}
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==='suspended')audio.resume().then(()=>{if(pendingSound){pendingSound=false;clickSound()}}).catch(()=>{});}catch{}
 }
+// iOS releases audio activation on touch-end; do not lose the first detent.
+stage.addEventListener('touchend',()=>{if(audio&&audio.state!=='running')unlockAudio()},{passive:true});
 // Very short felt / film-transport detent, filtered noise rather than notes.
 function clickSound(delay=0){
-  if(!audio||audio.state!=='running')return;
+  if(!audio||audio.state!=='running'){pendingSound=true;return;}
   try{
-    const duration=.037,when=audio.currentTime+delay;
+    const duration=.032,when=audio.currentTime+delay;
     const buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*duration),audio.sampleRate),samples=buffer.getChannelData(0);
     for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*Math.exp(-i/(samples.length*.15));
     const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
-    source.buffer=buffer;filter.type='bandpass';filter.frequency.value=850;filter.Q.value=.65;gain.gain.value=.16;
+    source.buffer=buffer;filter.type='bandpass';filter.frequency.value=1350;filter.Q.value=.5;gain.gain.value=.25;
     source.connect(filter).connect(gain).connect(audio.destination);source.start(when);
   }catch{}
 }
@@ -66,7 +68,16 @@ function step(direction,delay=0){
 function selectTXT(){
   const doc=docs[selected];
   if(!doc||libraryState!=='ready')return;
-  location.assign('/home?read='+encodeURIComponent(doc.id));
+  // Selection never directs a signed-out preview to a login page.
+  if(sourceKind==='live')location.assign('/home?read='+encodeURIComponent(doc.id));
+  else openSelected(doc);
+}
+function openSelected(doc){
+  opened=true;syncHint();$('pt').textContent=doc.title||'Untitled TXT';$('items').replaceChildren();
+  const a=document.createElement('a');a.href='https://kin-txt.com/home?read='+encodeURIComponent(doc.id);
+  a.textContent=status(doc)==='history'?'Read again':'Continue reading';
+  const small=document.createElement('small');small.textContent=status(doc)==='history'?'READING HISTORY · COMPLETED':Math.max(0,Math.min(100,Math.round(Number(doc.progress)||0)))+'% READ · OPEN IN YOUR KIN-TXT READING SPACE';a.append(small);$('items').append(a);
+  $('panel').inert=false;$('panel').setAttribute('aria-hidden','false');$('panel').classList.add('open');$('brand').setAttribute('aria-expanded','true');$('back').focus();
 }
 centre.onclick=e=>{if(e.detail===0)selectTXT()};
 centre.addEventListener('keydown',e=>{
@@ -78,9 +89,24 @@ centre.addEventListener('keydown',e=>{
 });
 async function loadLibrary(session){
   const version=++queryVersion,user=session?.user,previousId=accountId===user?.id?docs[selected]?.id:null;
-  if(accountId!==user?.id){docs=[];selected=0}
+  if(accountId!==(user?.id||null)){docs=[];selected=0;sourceKind='none'}
   accountId=user?.id||null;
-  if(!user){docs=[];selected=0;libraryState='signedout';refreshDisplay();return}
+  if(!user){
+    // Vercel protects this particular review deployment. It serves only
+    // the owner's read-only title/progress snapshot; no credentials or text.
+    if(sourceKind==='preview'&&docs.length){libraryState='ready';refreshDisplay();return}
+    docs=[];selected=0;sourceKind='none';libraryState='loading';refreshDisplay();
+    try{
+      const response=await fetch('/api/cinema-library',{cache:'no-store',credentials:'same-origin',headers:{'X-Kin-Cinema':'1'}});
+      if(!response.ok)throw Error('Preview library unavailable');
+      const payload=await response.json();if(version!==queryVersion)return;
+      if(!Array.isArray(payload.documents))throw Error('Invalid preview library');
+      docs=payload.documents.sort((a,b)=>rank[status(a)]-rank[status(b)]);
+      sourceKind='preview';selected=Math.max(0,docs.findIndex(doc=>doc.id===previousId));
+      libraryState=docs.length?'ready':'empty';browsing=docs.length>0;
+    }catch{if(version!==queryVersion)return;libraryState='signedout';sourceKind='none'}
+    refreshDisplay();return;
+  }
   libraryState='loading';refreshDisplay();
   try{
     const all=[];
@@ -92,7 +118,7 @@ async function loadLibrary(session){
       if(error)throw error;
       all.push(...(data||[]));if(!data||data.length<500)break;
     }
-    docs=all.sort((a,b)=>rank[status(a)]-rank[status(b)]);
+    docs=all.sort((a,b)=>rank[status(a)]-rank[status(b)]);sourceKind='live';
     selected=Math.max(0,docs.findIndex(doc=>doc.id===previousId));libraryState=docs.length?'ready':'empty';
     if(docs.length)browsing=true;
   }catch{if(version!==queryVersion)return;docs=[];selected=0;libraryState='error'}
@@ -108,7 +134,7 @@ supabase.auth.onAuthStateChange((event,session)=>{
 window.addEventListener('pageshow',e=>{if(e.persisted)loadSession()});
 function syncHint(){
   $('hint').dataset.wheel=String(current===0);
-  $('hint').textContent=current===0?'TURN RINGS · PRESS CENTRE TO OPEN\nSWIPE OUTSIDE FOR NEXT TAB':'MOVE THROUGH THE WORDS';
+  $('hint').textContent=current===0?'TURN RINGS · PRESS CENTRE TO SELECT\nSWIPE LEFT EDGE OR OUTSIDE FOR NEXT TAB':'MOVE THROUGH THE WORDS';
   updateCentre(innerWidth,innerHeight);
 }
 function choose(n){current=Math.max(0,Math.min(3,n));target=current;$('chapter').textContent=roman[current]+' — IV';$('prev').disabled=current===0;$('next').disabled=current===3;syncHint()}
@@ -119,7 +145,7 @@ stage.addEventListener('pointerdown',e=>{
   if(opened||!e.isPrimary||e.button!==0||pointerOwner!==null||e.target.closest('.brand,.edge,.panel'))return;
   const l=wheelGeometry(),distance=Math.hypot(e.clientX-l.x,e.clientY-l.y);
   dx=0;
-  if(current===0&&Math.abs(pos)<.06&&distance<=l.r&&distance>l.centre){
+  if(current===0&&Math.abs(pos)<.06&&distance<=l.r&&distance>l.centre&&e.clientX>28&&!e.target.closest('.scene button')){
     // A gesture beginning on the ring stays a rotation, even if the finger goes outside.
     pointerOwner='wheel';wheelGesture={id:e.pointerId,last:angular(e.clientX,e.clientY,l),carry:0,startX:e.clientX,startY:e.clientY,moved:false};
     tx=px;ty=py;unlockAudio();return;
@@ -175,5 +201,5 @@ stage.addEventListener('pointercancel',e=>endPointer(e,true));
 stage.addEventListener('lostpointercapture',e=>endPointer(e,true));
 $('prev').onclick=()=>choose(current-1);$('next').onclick=()=>choose(current+1);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(!opened&&e.target!==centre&&e.key==='ArrowRight')choose(current+1);if(!opened&&e.target!==centre&&e.key==='ArrowLeft')choose(current-1)});
 const sections=[[['Continue reading','Your reading history','/home']],[['Ebooks','Explore the library','/home'],['Independent voices','Original writing','/submissions']],[['Global voices','News and perspectives','/home']],[['My TXTs','Saved texts and imports','/home']]];
-function open(i){opened=true;syncHint();$('pt').textContent=i<0?'Index.':titles[i].replace('<br>','');$('items').replaceChildren();let items=i<0?[['Reading space','','/home'],['KiN-Creator','','/submissions'],['Reading guides','','/blog'],['Subscription','','/pricing'],['Support','','/support']]:i===0?(docs.length?docs.map(doc=>[doc.title||'Untitled TXT',status(doc)==='history'?'Reading history · completed':status(doc)==='reading'?'Continue reading · '+(Number(doc.progress)||0)+'%':'Saved TXT','/home?read='+encodeURIComponent(doc.id)]):libraryState==='signedout'?[['Sign in','Connect your existing KiN-TXT library','/login?returnTo=cinema']]:sections[i]):sections[i];items.forEach(([t,s,u])=>{let a=document.createElement('a');a.href=u;a.textContent=t;if(s){let sm=document.createElement('small');sm.textContent=s;a.append(sm)}$('items').append(a)});if(i<0){let b=document.createElement('button');b.className='setting';b.textContent=tilt?'Motion on':'Enable spatial motion';b.onclick=async()=>{try{if(reduced||!window.DeviceOrientationEvent)throw Error();if(!tilt&&typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error();tilt=!tilt;b.textContent=tilt?'Motion on':'Motion off'}catch{b.textContent='Touch motion available'}};$('items').append(b)}$('panel').inert=false;$('panel').setAttribute('aria-hidden','false');$('panel').classList.add('open');$('brand').setAttribute('aria-expanded','true');$('back').focus()}
+function open(i){opened=true;syncHint();$('pt').textContent=i<0?'Index.':titles[i].replace('<br>','');$('items').replaceChildren();let items=i<0?[['Reading space','','/home'],['KiN-Creator','','/submissions'],['Reading guides','','/blog'],['Subscription','','/pricing'],['Support','','/support']]:i===0?(docs.length?docs.map(doc=>[doc.title||'Untitled TXT',status(doc)==='history'?'Reading history · completed':status(doc)==='reading'?'Continue reading · '+(Number(doc.progress)||0)+'%':'Saved TXT',(sourceKind==='preview'?'https://kin-txt.com/home?read=':'/home?read=')+encodeURIComponent(doc.id)]):libraryState==='signedout'?[['Sign in','Connect your existing KiN-TXT library','/login?returnTo=cinema']]:sections[i]):sections[i];items.forEach(([t,s,u])=>{let a=document.createElement('a');a.href=u;a.textContent=t;if(s){let sm=document.createElement('small');sm.textContent=s;a.append(sm)}$('items').append(a)});if(i<0){let b=document.createElement('button');b.className='setting';b.textContent=tilt?'Motion on':'Enable spatial motion';b.onclick=async()=>{try{if(reduced||!window.DeviceOrientationEvent)throw Error();if(!tilt&&typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error();tilt=!tilt;b.textContent=tilt?'Motion on':'Motion off'}catch{b.textContent='Touch motion available'}};$('items').append(b)}$('panel').inert=false;$('panel').setAttribute('aria-hidden','false');$('panel').classList.add('open');$('brand').setAttribute('aria-expanded','true');$('back').focus()}
 function close(){opened=false;syncHint();$('panel').classList.remove('open');$('panel').inert=true;$('panel').setAttribute('aria-hidden','true');$('brand').setAttribute('aria-expanded','false');$('brand').focus()}$('brand').onclick=()=>opened?close():open(-1);$('back').onclick=close;window.addEventListener('deviceorientation',e=>{if(tilt&&!reduced&&!wheelGesture&&e.gamma!=null){tx=Math.max(-1,Math.min(1,e.gamma/30));ty=Math.max(-1,Math.min(1,(e.beta-45)/40))}});
