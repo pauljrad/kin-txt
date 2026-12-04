@@ -58,7 +58,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        navigateFallbackDenylist: [/^\/blog(?:\/|$)/, /^\/cinema\.html$/],
+        navigateFallbackDenylist: [/^\/blog(?:\/|$)/, /^\/cinema(?:-entry)?(?:\.html)?\/?$/],
         globIgnores: ["blog/**"],
         // Cache strategies for different resource types
         runtimeCaching: [
@@ -152,7 +152,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     // Optimize chunk splitting for faster loads
     rollupOptions: {
-      input: { main: path.resolve(__dirname, 'index.html'), cinema: path.resolve(__dirname, 'cinema.html') },
+      input: { main: path.resolve(__dirname, 'index.html'), cinema: path.resolve(__dirname, 'cinema-entry.html') },
       output: {
         manualChunks: {
           vendor: ["react", "react-dom", "react-router-dom"],

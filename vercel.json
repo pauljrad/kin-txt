@@ -18,6 +18,14 @@
     ],
     "rewrites": [
         {
+            "source": "/cinema",
+            "destination": "/cinema-entry.html"
+        },
+        {
+            "source": "/cinema.html",
+            "destination": "/cinema-entry.html"
+        },
+        {
             "source": "/blog",
             "destination": "/blog/index.html"
         },
@@ -26,11 +34,37 @@
             "destination": "/blog/:slug/index.html"
         },
         {
-            "source": "/((?!blog/|cinema[.]html$).*)",
+            "source": "/((?!blog/).*)",
             "destination": "/index.html"
         }
     ],
     "headers": [
+        {
+            "source": "/cinema",
+            "headers": [
+                {
+                    "key": "X-Robots-Tag",
+                    "value": "noindex, nofollow"
+                },
+                {
+                    "key": "Cache-Control",
+                    "value": "no-store"
+                }
+            ]
+        },
+        {
+            "source": "/cinema.html",
+            "headers": [
+                {
+                    "key": "X-Robots-Tag",
+                    "value": "noindex, nofollow"
+                },
+                {
+                    "key": "Cache-Control",
+                    "value": "no-store"
+                }
+            ]
+        },
         {
             "source": "/guide-reader",
             "headers": [
@@ -40,5 +74,6 @@
                 }
             ]
         }
-    ]
+    ],
+    "cleanUrls": false
 }

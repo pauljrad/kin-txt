@@ -36,7 +36,7 @@ const Login = forwardRef<HTMLDivElement>((_, ref) => {
   // Redirect if already logged in
   useEffect(() => {
     if (!authLoading && user) {
-      if (searchParams.get('returnTo') === 'cinema') window.location.replace('/cinema.html');
+      if (searchParams.get('returnTo') === 'cinema') window.location.replace('/cinema');
       else navigate('/home');
     }
   }, [user, authLoading, navigate, searchParams]);
