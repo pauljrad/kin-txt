@@ -3,7 +3,7 @@
   "description": "Try a two-sentence word-by-word reader, compare it with the same text on a page, and learn how to prepare a paragraph of your own for playback.",
   "date": "2026-12-04",
   "category": "Reading",
-  "intro": "To try one-word reading, choose “Try these lines in Word mode” beneath the passage and press Play. The words arrive in sequence at Normal pace. Read to the end before trying Page mode. What do you think the woman heard?",
+  "intro": "To try one-word reading, choose “Try these lines in Word mode” beneath the passage. The words start appearing automatically at Normal pace. To compare the same scene on a page, return here and choose the Page sample. It opens paused so you can look around before starting playback. What do you think the woman heard?",
   "sample": "At six, the clockmaker took the last clock off the shop wall and wrapped it in a towel. As she locked the door behind her, the empty shop struck seven.",
   "sections": [
     {
