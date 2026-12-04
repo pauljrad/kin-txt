@@ -58,7 +58,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        navigateFallbackDenylist: [/^\/blog(?:\/|$)/],
+        navigateFallbackDenylist: [/^\/blog(?:\/|$)/, /^\/cinema\.html$/],
         globIgnores: ["blog/**"],
         // Cache strategies for different resource types
         runtimeCaching: [
@@ -114,6 +114,11 @@ export default defineConfig(({ mode }) => ({
             },
           },
           {
+            // Private reading metadata must never be reused from a service-worker cache.
+            urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/v1\/documents(?:\?|$)/,
+            handler: "NetworkOnly",
+          },
+          {
             // Cache API calls to Supabase with NetworkFirst
             urlPattern: /^https:\/\/.*\.supabase\.co\/.*/,
             handler: "NetworkFirst",
@@ -147,6 +152,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     // Optimize chunk splitting for faster loads
     rollupOptions: {
+      input: { main: path.resolve(__dirname, 'index.html'), cinema: path.resolve(__dirname, 'cinema.html') },
       output: {
         manualChunks: {
           vendor: ["react", "react-dom", "react-router-dom"],

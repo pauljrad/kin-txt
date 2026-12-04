@@ -36,9 +36,10 @@ const Login = forwardRef<HTMLDivElement>((_, ref) => {
   // Redirect if already logged in
   useEffect(() => {
     if (!authLoading && user) {
-      navigate('/home');
+      if (searchParams.get('returnTo') === 'cinema') window.location.replace('/cinema.html');
+      else navigate('/home');
     }
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, navigate, searchParams]);
 
   // Use shared pull-down gesture hook
   usePullGesture(true);

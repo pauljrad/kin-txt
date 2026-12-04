@@ -26,7 +26,7 @@
             "destination": "/blog/:slug/index.html"
         },
         {
-            "source": "/((?!blog/).*)",
+            "source": "/((?!blog/|cinema[.]html$).*)",
             "destination": "/index.html"
         }
     ],
