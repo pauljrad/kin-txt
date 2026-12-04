@@ -54,7 +54,11 @@
     {
       "label": "Downloaded a free EPUB on Android? Open the file and take it offline",
       "url": "/blog/how-to-open-an-epub-file-on-android"
+    },
+    {
+      "label": "Before importing a classic, try a short passage in a one-word reader",
+      "url": "/blog/read-text-one-word-at-a-time"
     }
   ],
-  "modified": "2026-12-03"
+  "modified": "2026-12-04"
 }

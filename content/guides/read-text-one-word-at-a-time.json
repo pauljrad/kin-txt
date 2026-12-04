@@ -1,0 +1,54 @@
+{
+  "title": "Read text one word at a time: try a passage in your browser",
+  "description": "Try a two-sentence word-by-word reader, compare it with the same text on a page, and learn how to prepare a paragraph of your own for playback.",
+  "date": "2026-12-04",
+  "category": "Reading",
+  "intro": "To try one-word reading, choose “Try these lines in Word mode” beneath the passage and press Play. The words arrive in sequence at Normal pace. Read to the end before trying Page mode. What do you think the woman heard?",
+  "sample": "At six, the clockmaker took the last clock off the shop wall and wrapped it in a towel. As she locked the door behind her, the empty shop struck seven.",
+  "sections": [
+    {
+      "heading": "What changes when the next word is out of sight?",
+      "paragraphs": [
+        "In Word mode you meet “empty” before you know what the shop is about to do. In Page mode you can see “struck seven” and glance straight back to “last clock”. Those two phrases set up the puzzle. The scene leaves its solution to you.",
+        "That difference matters when choosing a reader. If you enjoy hearing a sentence unfold, try the next paragraph word by word. If you want to check exactly what the author said, keep the paragraph in view. Reading the sample twice will make it more familiar, so try your preferred view on a fresh paragraph before deciding."
+      ]
+    },
+    {
+      "heading": "Bring a paragraph of your own",
+      "paragraphs": [
+        "Choose a self-contained paragraph you have permission to use. Copy from the first word through the final punctuation mark. Keep quotation marks and speaker tags. Leave out navigation menus, footnotes and picture credits unless they belong in the sentence. A stray “subscribe now” is easy to skip on a page and surprisingly bewildering halfway through a spoken exchange.",
+        "For a quick paste-and-play test, open the openWorkstand reader linked below, paste the paragraph, set words per flash to one and press Read. In KiN-TXT, you can also try a classic in the library or import a compatible personal file. Use the Word and Page buttons above if you simply want to read the rest of this guide."
+      ]
+    },
+    {
+      "heading": "Adjust the pace at the point where meaning slips",
+      "paragraphs": [
+        "Try a sentence with a condition: “The last ferry runs at nine on Fridays, except when the tide covers the lower steps.” If you remember nine but miss the exception, pause and go back to “except”. Slowing the whole book may be unnecessary. This particular clause changes what you need to know.",
+        "One-word readers are often called RSVP readers, short for rapid serial visual presentation. A study by Schotter, Tran and Rayner let people read sentences normally or hid earlier words as their eyes moved on. Readers understood less when they couldn’t look back. The experiment tested the value of rereading. It didn’t test KiN-TXT or establish a best speed."
+      ]
+    },
+    {
+      "heading": "When to keep the whole page",
+      "paragraphs": [
+        "For dialogue, a moving word can give a short line room to land. For the price list at the back of a ferry timetable, keep the rows and columns visible. “Nine” tells you very little once it has been separated from its heading. A poem whose line breaks carry meaning is another good reason to keep the original layout.",
+        "For your next chapter, pick the view that lets you do what you came for: follow the voice, settle into a story or check a detail. The free reader below is a place to carry on with a longer text."
+      ]
+    }
+  ],
+  "related": [
+    {
+      "label": "Find a free classic to try one paragraph at a time",
+      "url": "/blog/how-to-read-ebooks-for-free"
+    }
+  ],
+  "sources": [
+    {
+      "label": "Schotter, Tran and Rayner · Experiment on rereading and comprehension",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/24747167/"
+    },
+    {
+      "label": "openWorkstand · Paste text into a one-word reader",
+      "url": "https://www.openworkstand.com/rsvp-speed-reader"
+    }
+  ]
+}
