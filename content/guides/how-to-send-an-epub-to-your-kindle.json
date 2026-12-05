@@ -1,0 +1,66 @@
+{
+  "title": "How to send an EPUB to your Kindle",
+  "description": "Move a downloaded EPUB from your computer to your Kindle, find it in your library and check you can read the next chapter offline.",
+  "date": "2026-12-05",
+  "category": "Reading",
+  "intro": "If the book is sitting in Downloads on your computer, you’re almost there. Open Amazon’s Send to Kindle page for the account registered on your Kindle, choose the EPUB file and turn on “Add to your library” before sending it. Then open the library on the Kindle itself and download the book. You can do this in a browser without installing a converter.",
+  "sections": [
+    {
+      "heading": "Start with the file you actually want to read",
+      "paragraphs": [
+        "Use an EPUB you have permission to upload. For a worked example, open Project Gutenberg’s edition of The Time Machine, linked below. Its download page offers both EPUB3 and files labelled for Kindles. For delivery over the web, pick EPUB3. The other Kindle formats are useful if you’re transferring a file by cable to an older device.",
+        "Look in Downloads for the file ending in .epub. If you see a receipt, a saved web page or a link to read a library loan, stop there. Open a library loan through the library’s supported app or Kindle lending option. Uploading its receipt won’t deliver the book."
+      ]
+    },
+    {
+      "heading": "Send the file and find it on the Kindle",
+      "paragraphs": [
+        "On the computer holding the file, follow the UK or US Send to Kindle link below, or use the equivalent page on your Amazon store. A shared computer may already be signed in to someone else’s account. Check whose library you’re about to add the book to.",
+        "Choose the file or drag it onto the upload area. Amazon’s web service accepts files up to 200 MB each. Leave “Add to your library” on if you want the book on other devices using this account. Send it once and allow time for processing.",
+        "Connect the Kindle to Wi-Fi, sync it and open Library. If you usually show only downloaded titles, switch to the full library. Look for The Time Machine under its book title, even if the file in Downloads had a number for a name. Tap the book to download it."
+      ]
+    },
+    {
+      "heading": "If the book hasn’t arrived, check where it stopped",
+      "paragraphs": [
+        "A title visible in the Kindle phone app but missing from the e-reader gives you a useful clue. Delivery reached a library. Check the account, connection and library filters on the e-reader before sending the file again. If a cover appears but the book won’t open offline, reconnect and finish downloading it on that device.",
+        "If the upload itself fails, check the extension and size of the file you selected. For the Gutenberg example, download a fresh EPUB3 from the title page. If you copied the EPUB to an older Kindle over USB, that is a different transfer method. Gutenberg’s reading instructions explain which Kindle download to use for a cable transfer."
+      ]
+    },
+    {
+      "heading": "Try one chapter before leaving Wi-Fi",
+      "paragraphs": [
+        "Open the contents, choose a chapter and wait for the text. Then switch the Kindle to aeroplane mode and open a different chapter. This answers the practical question before you board a train: can you read beyond the pages you’ve already opened? Switch the connection back on when you’re done.",
+        "If you’re still at the computer and want to read immediately, the same Gutenberg title page has a browser edition. To see how paced text feels on a screen, the Word and Page buttons at the top open this guide in KiN-TXT."
+      ]
+    }
+  ],
+  "related": [
+    {
+      "label": "Still choosing a book? Find a free ebook to borrow or download",
+      "url": "/blog/how-to-read-ebooks-for-free"
+    }
+  ],
+  "sources": [
+    {
+      "label": "Amazon UK · Send an EPUB to your Kindle",
+      "url": "https://www.amazon.co.uk/sendtokindle"
+    },
+    {
+      "label": "Amazon US · Send an EPUB to your Kindle",
+      "url": "https://www.amazon.com/sendtokindle"
+    },
+    {
+      "label": "Amazon Help · Supported documents, web upload size and library settings",
+      "url": "https://digprjsurvey.amazon.co.uk/csad/help/node/G5WYD9SAF7PGXRNA"
+    },
+    {
+      "label": "Project Gutenberg · The Time Machine, including the EPUB3 edition",
+      "url": "https://www.gutenberg.org/ebooks/35"
+    },
+    {
+      "label": "Project Gutenberg · Wireless and USB options for Kindle readers",
+      "url": "https://www.gutenberg.org/help/reading_options.html"
+    }
+  ]
+}

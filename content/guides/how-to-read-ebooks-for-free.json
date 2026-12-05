@@ -58,7 +58,11 @@
     {
       "label": "Before importing a classic, try a short passage in a one-word reader",
       "url": "/blog/read-text-one-word-at-a-time"
+    },
+    {
+      "label": "Taking a downloaded EPUB onto a Kindle? Send it and check the next chapter offline",
+      "url": "/blog/how-to-send-an-epub-to-your-kindle"
     }
   ],
-  "modified": "2026-12-04"
+  "modified": "2026-12-05"
 }
