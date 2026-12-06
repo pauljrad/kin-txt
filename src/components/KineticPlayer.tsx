@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Pause, RotateCcw, ChevronLeft, Rewind, BookOpen, FastForward, Clock, Music, Settings, Focus, Eye, Type, Share2, Ellipsis, X } from 'lucide-react';
+import { Play, Pause, RotateCcw, ChevronLeft, Rewind, BookOpen, FastForward, Clock, Music, Settings, Focus, Eye, Type, Share2, Ellipsis, X, Sun, Moon } from 'lucide-react';
 import { ParsedText, getWordDelay, filterEmphasis } from '@/lib/textParser';
 import { detectChapters, findSentenceBoundaries, getRewindPosition, Chapter } from '@/lib/chapterParser';
 import { updateDocumentReadingTime as updateLocalReadingTime } from '@/lib/documentStorage';
@@ -1932,7 +1932,7 @@ function KineticPlayerCore({
             transition={{ duration: 0.3 }}
             className="absolute inset-0 z-20 pointer-events-none"
           >
-            {initialView ? <button type="button" className="controls-panel pointer-events-auto absolute right-4 z-30 toolbar-button" style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))' }} aria-label={guideDark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={e => { e.stopPropagation(); setGuideDark(v => !v); }}>{guideDark ? '☀' : '☾'}</button> : <ThemeToggle className="controls-panel pointer-events-auto absolute right-4 z-30 toolbar-button" />}
+            {initialView ? <button type="button" className="controls-panel pointer-events-auto absolute right-4 z-30 toolbar-button" style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))' }} aria-label={guideDark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={e => { e.stopPropagation(); setGuideDark(v => !v); }}>{guideDark ? <Sun aria-hidden="true" className="w-4 h-4 sm:w-5 sm:h-5 text-foreground" /> : <Moon aria-hidden="true" className="w-4 h-4 sm:w-5 sm:h-5 text-foreground" />}</button> : <ThemeToggle className="controls-panel pointer-events-auto absolute right-4 z-30 toolbar-button" />}
             {/* Top-left Controls (aligned) */}
             <motion.div
               initial={{ opacity: 0, x: -20 }}
