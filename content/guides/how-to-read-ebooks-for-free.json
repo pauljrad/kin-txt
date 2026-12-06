@@ -44,7 +44,7 @@
   ],
   "related": [
     {
-      "label": "Already downloaded an EPUB? Open it on your iPhone and check offline access",
+      "label": "Reading on iPhone? Open an EPUB in Books or find your loan if the download ends in .acsm",
       "url": "/blog/how-to-open-an-epub-file-on-iphone"
     },
     {
@@ -64,5 +64,5 @@
       "url": "/blog/how-to-send-an-epub-to-your-kindle"
     }
   ],
-  "modified": "2026-12-05"
+  "modified": "2026-12-06"
 }

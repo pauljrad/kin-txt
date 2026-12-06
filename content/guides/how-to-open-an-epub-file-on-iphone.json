@@ -1,6 +1,6 @@
 {
   "title": "How to open an EPUB file on your iPhone",
-  "description": "Find a downloaded EPUB in Files, open it in Apple Books and check it works offline. If it won’t open, work out whether the problem is the file or the app.",
+  "description": "Open a downloaded EPUB in Apple Books, find a library loan if the file ends in .acsm, and check your next chapter will open offline.",
   "category": "Reading",
   "date": "2026-11-27",
   "intro": "Open Files, find the downloaded .epub and tap it. If a preview appears, choose Copy to Books, or use Share and select Books. Once the title appears in your Books library, open it there. You can read a standard, unprotected EPUB on an iPhone without converting it to a PDF.",
@@ -10,6 +10,14 @@
       "paragraphs": [
         "If you just downloaded the book in Safari, tap the downloads icon beside the address field and select the file. This saves you searching for a title whose filename might be something like book-final-v3.epub.",
         "Coming back later? Open Files and tap Browse, then Downloads. If Downloads isn’t listed there, look inside iCloud Drive or the location you chose for Safari downloads. For a book someone emailed you, open the attachment itself. A link to a shop or a receipt takes you back to the seller, so look there for the actual EPUB download."
+      ]
+    },
+    {
+      "heading": "What if the download is called URLLINK.acsm?",
+      "paragraphs": [
+        "In Files, touch and hold the download and choose Get Info. If the name ends in .acsm, you have the instructions a compatible app uses to collect a protected book. The chapters are still with the provider. Renaming URLLINK.acsm to novel.epub will leave you with exactly the same instructions.",
+        "Start with where you got the title. For a loan from a library that uses Libby, open Libby with the same library card, tap Shelf, then Loans, and select your book. For a purchase from Kobo, open the Kobo app on the iPhone with the account you used to buy it and sync your library. You can read a Kobo purchase there without exporting it.",
+        "For another provider, return to the title in your account and follow its iPhone reading instructions. If the library offers a browser reader, you can start there. If it specifies Adobe Digital Editions for this download, use its instructions for opening the ACSM in that app. Keep the loan details handy if the provider needs to check your access."
       ]
     },
     {
@@ -29,14 +37,14 @@
       "heading": "If the EPUB still won’t open",
       "paragraphs": [
         "Check the filename in Files using Get Info. A PDF opens as fixed pages. A web page saved from a bookshop may contain only the description. Changing the extension to .epub won’t turn either into an ebook. Return to the source and choose its EPUB download.",
-        "If one title fails, try a second EPUB that you know you can open in another reader. If the second works, download a fresh copy of the first. For a protected purchase or library loan, use the seller’s or library’s supported app. Keep the original file while troubleshooting.",
+        "To test Apple Books with a separate file, open the Project Gutenberg edition of Pride and Prejudice linked below. Choose EPUB3, open that download in Books and select a chapter from the contents. If Austen opens, Books can read an ordinary EPUB on this phone. Go back to the source of the first title and check whether it offers a fresh EPUB or requires its own reader.",
         "For an EPUB you have permission to import, KiN-TXT offers another way to read it. Try this guide in kinetic Word mode and then in Page mode using the buttons above. If one suits you, choose your own EPUB in the app’s file uploader."
       ]
     }
   ],
   "related": [
     {
-      "label": "Need an ebook to try? Find free classics and library loans",
+      "label": "Looking for a book to open in Books? Choose a downloadable classic or borrow through your library",
       "url": "/blog/how-to-read-ebooks-for-free"
     },
     {
@@ -56,8 +64,24 @@
     {
       "label": "iDownloadBlog · Open an EPUB in Books and check offline availability",
       "url": "https://www.idownloadblog.com/2026/04/27/fix-epub-file-issues-ios/"
+    },
+    {
+      "label": "Liverpool John Moores University Library · What an ACSM file contains",
+      "url": "https://ljmu.libanswers.com/faq/264276"
+    },
+    {
+      "label": "Libby Help · Find a borrowed book on your Shelf",
+      "url": "https://help.libbyapp.com/en-us/6103.htm"
+    },
+    {
+      "label": "Kobo Help · Read a purchase in the app or export it",
+      "url": "https://help.kobo.com/hc/en-us/articles/360019527954-Download-books-from-your-Kobo-account-to-export-to-another-device-or-app"
+    },
+    {
+      "label": "Project Gutenberg · Pride and Prejudice, including the EPUB3 download",
+      "url": "https://www.gutenberg.org/ebooks/1342"
     }
   ],
   "showAppBanner": true,
-  "modified": "2026-12-03"
+  "modified": "2026-12-06"
 }
