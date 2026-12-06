@@ -14,10 +14,10 @@
       ]
     },
     {
-      "heading": "Bring a paragraph of your own",
+      "heading": "Try a longer passage in KiN-TXT",
       "paragraphs": [
-        "Choose a self-contained paragraph you have permission to use. Copy from the first word through the final punctuation mark. Keep quotation marks and speaker tags. Leave out navigation menus, footnotes and picture credits unless they belong in the sentence. A stray “subscribe now” is easy to skip on a page and surprisingly bewildering halfway through a spoken exchange.",
-        "For a quick paste-and-play test, open the openWorkstand reader linked below, paste the paragraph, set words per flash to one and press Read. In KiN-TXT, you can also try a classic in the library or import a compatible personal file. Use the Word and Page buttons above if you simply want to read the rest of this guide."
+        "Open the free KiN-TXT reader below, choose Ebooks, then select a classic and tap Read Now. Start with a short scene in Word mode. When you want to look back at the previous sentence, switch to Page mode to keep the surrounding lines in view.",
+        "The guest library holds one text at a time. If you want to keep several books or personal texts in your library, choose Try Pro free for 7 days below to see the plans and trial terms. You can also replay the short sample above without starting a trial."
       ]
     },
     {
@@ -45,10 +45,6 @@
     {
       "label": "Schotter, Tran and Rayner · Experiment on rereading and comprehension",
       "url": "https://pubmed.ncbi.nlm.nih.gov/24747167/"
-    },
-    {
-      "label": "openWorkstand · Paste text into a one-word reader",
-      "url": "https://www.openworkstand.com/rsvp-speed-reader"
     }
   ]
 }
