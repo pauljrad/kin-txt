@@ -1,6 +1,6 @@
 {
   "title": "How to open an EPUB file on your iPhone",
-  "description": "Open a downloaded EPUB in Apple Books, find a library loan if the file ends in .acsm, and check your next chapter will open offline.",
+  "description": "Open an EPUB in Apple Books, use a ByteBooks ID for a protected Hive download, or read a library loan in Libby. Check your book is ready to read offline.",
   "category": "Reading",
   "date": "2026-11-27",
   "intro": "Open Files, find the downloaded .epub and tap it. If a preview appears, choose Copy to Books, or use Share and select Books. Once the title appears in your Books library, open it there. You can read a standard, unprotected EPUB on an iPhone without converting it to a PDF.",
@@ -15,9 +15,10 @@
     {
       "heading": "What if the download is called URLLINK.acsm?",
       "paragraphs": [
-        "In Files, touch and hold the download and choose Get Info. If the name ends in .acsm, you have the instructions a compatible app uses to collect a protected book. The chapters are still with the provider. Renaming URLLINK.acsm to novel.epub will leave you with exactly the same instructions.",
-        "Start with where you got the title. For a loan from a library that uses Libby, open Libby with the same library card, tap Shelf, then Loans, and select your book. For a purchase from Kobo, open the Kobo app on the iPhone with the account you used to buy it and sync your library. You can read a Kobo purchase there without exporting it.",
-        "For another provider, return to the title in your account and follow its iPhone reading instructions. If the library offers a browser reader, you can start there. If it specifies Adobe Digital Editions for this download, use its instructions for opening the ACSM in that app. Keep the loan details handy if the provider needs to check your access."
+        "In Files, touch and hold the download and choose Get Info. If the name ends in .acsm, the file is a licence that lets a compatible reader download the book. Renaming it to .epub won’t give Apple Books the missing chapters. The next step depends on where you got it.",
+        "Bought the ebook from Hive? For a protected purchase, follow the ByteBooks registration or migration link in Hive’s ebook help. On iPhone, Hive lists PocketBook Reader and Adobe Digital Editions as apps that can handle its protected books. Authorise the reader with your ByteBooks ID. An older sign-in prompt may still say “Adobe ID”. When the Hive download finishes, choose Open With and select the reader you authorised so it can fetch the book.",
+        "Borrowed the title through Libby? On your iPhone, open Libby with the same library card, tap Shelf, then Loans, and select the book. Reading in Libby itself is unaffected by the change to ByteBooks. For a Kobo purchase, sync the Kobo app with the account you used to buy the book.",
+        "There is a separate change if you download an OverDrive library loan to a computer to read it there or transfer it to a supported e-reader. OverDrive is moving those downloads to ByteBooks Digital Editions. It expects Adobe Digital Editions to stop opening new protected loans after December 2026. The timing may change, so check OverDrive’s notice below before your next transfer."
       ]
     },
     {
@@ -38,7 +39,7 @@
       "paragraphs": [
         "Check the filename in Files using Get Info. A PDF opens as fixed pages. A web page saved from a bookshop may contain only the description. Changing the extension to .epub won’t turn either into an ebook. Return to the source and choose its EPUB download.",
         "To test Apple Books with a separate file, open the Project Gutenberg edition of Pride and Prejudice linked below. Choose EPUB3, open that download in Books and select a chapter from the contents. If Austen opens, Books can read an ordinary EPUB on this phone. Go back to the source of the first title and check whether it offers a fresh EPUB or requires its own reader.",
-        "For an EPUB you have permission to import, KiN-TXT offers another way to read it. Try this guide in kinetic Word mode and then in Page mode using the buttons above. If one suits you, choose your own EPUB in the app’s file uploader."
+        "To try KiN-TXT with a personal file, choose an unprotected EPUB you have permission to import. The Word and Page buttons above let you compare both views using this guide first."
       ]
     }
   ],
@@ -53,6 +54,14 @@
     }
   ],
   "sources": [
+    {
+      "label": "Hive ebook help · ByteBooks account setup and compatible iPhone readers",
+      "url": "https://www.hive.co.uk/help/ebookshelp"
+    },
+    {
+      "label": "OverDrive · What changes for computer downloads and e-reader transfers",
+      "url": "https://developer.overdrive.com/blog/19-nov-2026---bytebooks-digital-editions-is-replacing-adobe-digital-editions"
+    },
     {
       "label": "Apple Support · Find downloads on iPhone or iPad",
       "url": "https://support.apple.com/en-us/102440"
@@ -83,5 +92,5 @@
     }
   ],
   "showAppBanner": true,
-  "modified": "2026-12-06"
+  "modified": "2026-12-07"
 }
