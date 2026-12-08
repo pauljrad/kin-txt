@@ -6,6 +6,13 @@
   "intro": "You reach the bottom of a page and realise you couldn’t say what just happened. Start with two sentences. Read the passage below once. When did you realise what the woman on the platform had come to do?",
   "sections": [
     {
+      "heading": "Try the first paragraph of Jekyll and Hyde",
+      "paragraphs": [
+        "Choose “Use KiN-TXT for free” below, open Ebooks, select Strange Case of Dr Jekyll and Mr Hyde and tap Read Now. The book opens with “Story of the Door”. Both the sample and the book are free to read.",
+        "Read Stevenson’s description of Mr Utterson in Word mode. What makes this stern-looking lawyer sound like someone you might like? Tap the text to show the controls and choose Page reading. Look back over the paragraph and find the first word that softened your impression of him."
+      ]
+    },
+    {
       "heading": "Find the sentence where the story changed",
       "paragraphs": [
         "What did you expect the woman to do? The guard holds the train, so it’s easy to picture her climbing aboard. The words “stepped back” make you reconsider. She came close enough to hand him the bag and stayed on the platform. What was in the bag? The passage leaves that open. You can follow the scene without solving that mystery.",
@@ -67,5 +74,5 @@
     }
   ],
   "sample": "The guard held the train for a woman running down the platform. She reached his door, handed him a paper bag and stepped back as the whistle blew.",
-  "modified": "2026-12-01"
+  "modified": "2026-12-08"
 }
