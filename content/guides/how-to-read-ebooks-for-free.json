@@ -44,6 +44,10 @@
   ],
   "related": [
     {
+      "label": "Open a downloaded classic on Windows 11 and check its first chapter",
+      "url": "/blog/how-to-open-epub-files-on-windows-11"
+    },
+    {
       "label": "Reading on iPhone? Open an EPUB in Books or find your loan if the download ends in .acsm",
       "url": "/blog/how-to-open-an-epub-file-on-iphone"
     },
@@ -64,5 +68,5 @@
       "url": "/blog/how-to-send-an-epub-to-your-kindle"
     }
   ],
-  "modified": "2026-12-06"
+  "modified": "2026-12-09"
 }

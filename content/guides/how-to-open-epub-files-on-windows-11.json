@@ -1,0 +1,60 @@
+{
+  "title": "How to open EPUB files on Windows 11",
+  "description": "Open a downloaded EPUB in Thorium Reader, test it with a free Dickens book and work out why a particular file opens in the wrong app.",
+  "category": "Reading",
+  "date": "2026-12-09",
+  "intro": "If an ebook is sitting in Downloads and Windows asks which app should open it, you can start reading without converting the file. Install the free Thorium Reader from the Microsoft Store, open Thorium and drag the .epub file onto its home screen. Click the book under Recently added to read it.",
+  "sections": [
+    {
+      "heading": "Find the book in Downloads",
+      "paragraphs": [
+        "Press Windows key + E to open File Explorer. Select Downloads, or open the folder where you saved your book. If all you see is a title and an unfamiliar icon, choose View → Show → File name extensions. Look at the letters after the final dot.",
+        "A filename ending in .epub is a candidate for the reader. A file ending in .acsm is a licence used to retrieve a protected book. For that file, follow the instructions from the shop or library that supplied it. Changing its name to .epub won’t download the pages."
+      ]
+    },
+    {
+      "heading": "Try a free copy of A Christmas Carol",
+      "paragraphs": [
+        "For a book you can check against this guide, open Project Gutenberg’s edition of A Christmas Carol, linked below. Choose EPUB3. Our download was named pg46-images-3.epub. If you just want to read Dickens on a PC where you can’t install apps, choose Read online now on that same page.",
+        "In Thorium, click Import and choose the downloaded EPUB, or drag it from File Explorer into Thorium. Open A Christmas Carol from the shelf and use the contents to jump past the illustrations to Stave One, “Marley’s Ghost”. We checked the downloaded edition. Its opening line is “Marley was dead: to begin with.” Use the right arrow key to read on."
+      ]
+    },
+    {
+      "heading": "When one book opens and another won’t",
+      "paragraphs": [
+        "If Dickens opens, you’ve established that the reader can display an EPUB on your PC. Check how you obtained the other title. For a loan, return to the library shelf and look for its reading options. For an ordinary unprotected EPUB, download a fresh copy from the original source and import that copy. Reinstalling the reader would change a part you’ve already tested.",
+        "If importing works but double-clicking the same file opens another app, right-click the EPUB in File Explorer and choose Open with. Pick Thorium Reader and choose Always if you want future EPUBs to open there. You can still keep your usual app for PDFs."
+      ]
+    },
+    {
+      "heading": "Choose how to read the next paragraph",
+      "paragraphs": [
+        "For Dickens, try keeping the whole opening paragraph in view. You can glance back at the list of people who signed the burial register as the narrator makes his case. For a different way to follow a sentence, use the Word and Page buttons at the top to read this guide in KiN-TXT. The free reader below is a place to carry on with a classic. Pro is optional."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Project Gutenberg · A Christmas Carol, EPUB3 and browser editions",
+      "url": "https://www.gutenberg.org/ebooks/46"
+    },
+    {
+      "label": "Thorium Reader · Windows installation and supported formats",
+      "url": "https://support.thoriumreader.com/hc/en-us/articles/26682852032796-Getting-started-Desktop"
+    },
+    {
+      "label": "Thorium Reader · import a book and set the default app",
+      "url": "https://support.thoriumreader.com/hc/en-us/articles/26725857154460-Importing-a-publication-Desktop"
+    },
+    {
+      "label": "Microsoft Support · show file name extensions in Windows",
+      "url": "https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/common-file-name-extensions-in-windows"
+    }
+  ],
+  "related": [
+    {
+      "label": "Find another free ebook to read on your PC or in a browser",
+      "url": "/blog/how-to-read-ebooks-for-free"
+    }
+  ]
+}
