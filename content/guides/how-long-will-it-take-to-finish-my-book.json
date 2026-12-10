@@ -1,0 +1,58 @@
+{
+  "title": "How long will it take to finish my book?",
+  "description": "Time a few pages of your own book, or use your ebook percentage, to estimate the hours left and plan around a library due date or book club meeting.",
+  "date": "2026-12-10",
+  "category": "Reading",
+  "intro": "Time ten minutes of reading in the book you want to finish. Divide those ten minutes by the number of pages you covered, then multiply by the pages you have left. If you read eight pages in ten minutes and have 144 pages left, that’s about three hours. Here’s how to turn that estimate into a plan you can use.",
+  "sections": [
+    {
+      "heading": "Use the page you finished on",
+      "paragraphs": [
+        "Suppose the story ends on page 240. You’ve just finished page 88. Read for ten minutes at a pace you enjoy, including any time you spend looking back at a line. This time you finish page 96. You’ve read eight pages, and the next page is 97.",
+        "Ten minutes divided by eight pages gives 1.25 minutes per page. You have 240 minus 96, or 144 pages, left. Multiply 144 by 1.25 and you get 180 minutes. Count from the end of your timed reading so you don’t budget for the same eight pages twice. If the last thirty pages are notes you plan to skip, use the last page of the story as your finish line."
+      ]
+    },
+    {
+      "heading": "If your ebook shows a percentage",
+      "paragraphs": [
+        "You can do the same calculation without a page count. Say you read for 15 minutes and go from 35% to 40%. That’s five percentage points in 15 minutes, or three minutes per point. With 60 points left to reach 100%, your estimate is 60 times three: 180 minutes.",
+        "In Libby, tap the centre of the page, then tap the current page number beside the cover to see the percentage. Use progress through the whole book. The numbers beside the chapter name tell you how much of that chapter remains.",
+        "If the display still says 35% after a few pages, keep reading and check again after several percentage points. A rounded display is too coarse for a short sample. Illustrated chapters, endnotes and previews of the next book can also make the last few points take a different amount of time."
+      ]
+    },
+    {
+      "heading": "Fit the remaining time around a deadline",
+      "paragraphs": [
+        "Your book club meets next Thursday. You have three hours of the novel left and six evenings free before the meeting. That works out to 30 minutes each evening, or 24 pages at the pace you measured. If you usually get twenty quiet minutes after dinner, six evenings will cover two hours. You still need an hour: a Saturday train journey could cover it without asking you to read any faster.",
+        "A lively conversation between two characters can fly by. A chapter full of unfamiliar names may take longer. If ten minutes of the first gave you eight pages and ten minutes of the second gave you six, 144 pages would take around three to four hours at those two paces. For a deadline, use the longer estimate and check again at your next chapter break."
+      ]
+    },
+    {
+      "heading": "Try one session with a book you want to read",
+      "paragraphs": [
+        "If you already have a library loan, start there. For a free classic in KiN-TXT, choose “Use KiN-TXT for free” below, open Ebooks, select Strange Case of Dr Jekyll and Mr Hyde and tap Read Now. Start the timer once you reach “Story of the Door”. Leave yourself time to enjoy Mr Utterson’s Sunday walk.",
+        "Pick Word or Page for the session and note where you stop. If you change the pace or switch views next time, take a fresh measurement. You can read the classic and try both views for free."
+      ]
+    }
+  ],
+  "related": [
+    {
+      "label": "Find a free ebook or library loan for your next reading session",
+      "url": "/blog/how-to-read-ebooks-for-free"
+    },
+    {
+      "label": "Measure words per minute and check what you understood",
+      "url": "/blog/how-to-read-faster-without-losing-comprehension"
+    }
+  ],
+  "sources": [
+    {
+      "label": "Libby Help · find your page, chapter and percentage read",
+      "url": "https://help.libbyapp.com/6045.htm"
+    },
+    {
+      "label": "Project Gutenberg · Stevenson’s Strange Case of Dr Jekyll and Mr Hyde",
+      "url": "https://www.gutenberg.org/ebooks/42"
+    }
+  ]
+}
