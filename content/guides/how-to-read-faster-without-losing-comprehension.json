@@ -1,56 +1,69 @@
 {
   "title": "How to read faster without losing comprehension",
-  "description": "Try a 100-word passage, calculate your reading speed and check what you understood. Use the result to choose a comfortable pace for your next chapter.",
+  "description": "Try two 100-word reading speed tests with comprehension questions and answers. Calculate your words per minute and choose a pace for your next chapter.",
   "category": "Reading",
   "date": "2026-11-26",
-  "intro": "Reading faster is useful only when the meaning comes with you. Research does not support the idea that most people can double or triple their speed and keep the same understanding, but you can learn where your own comfortable range sits. This guide gives you a simple way to test pace without turning reading into a race. Try the two lines below in Word mode or Page mode before the longer test. After reading, ask yourself what made the coat important.",
+  "intro": "How fast can you read and still follow the story? Try two 100-word scenes with a stopwatch. Read the first at your usual pace and the second a little faster. Compare your words per minute and answer three questions about each scene. For a warm-up, try the two lines below in Word or Page mode. Why does the coat matter?",
   "sample": "The train pulled out of the station with his coat still on the seat. In its pocket was the key to the flat he had just left unlocked.",
   "sections": [
     {
-      "heading": "Decide what you need from the text",
+      "heading": "How to time your reading",
       "paragraphs": [
-        "A novel, a contract and a news briefing do not ask for the same kind of reading. Before you begin, decide whether you need the main idea, an accurate account of the argument or details you could explain later. Skimming can be sensible when you only need an overview. It is a poor substitute for careful reading when the details matter.",
-        "For a quick first attempt, use the passage below. If you already know it, choose an unfamiliar passage from a book of your own. Time only the reading. Looking back while you read counts as reading time."
+        "For the timed tests, stay on this page and read silently at your own pace. If you use automatic playback, the timer will measure the player’s pace. You can try playback later.",
+        "Start the stopwatch on the first word of each scene and stop at the last word. Include any time you spend looking back. Note the seconds, scroll the scene out of sight and answer the questions from memory. Leave the stopwatch off while you answer."
       ]
     },
     {
-      "heading": "Try a 100-word reading speed test",
+      "heading": "Test 1 · Read at your usual pace",
       "paragraphs": [
-        "Start a timer at the first word of the next paragraph and stop at the last. Then cover the passage. What kept Mara on the pier? How many pears went aboard? What was wrong with her daughter’s bicycle?",
-        "When the ferry bell rang, Mara was on the pier with a crate of pears. The deckhand had room for the fruit but no room for her bicycle. She could have locked it to the rail and sailed with the crate. Instead she took six pears from the top, handed them to the cook and wheeled the rest back up the hill. At the school gate her daughter was waiting with a flat tyre. The cook would have enough fruit for a tart, and there was still time for the two of them to walk the bicycles home before dark."
+        "When the ferry bell rang, Mara was on the pier with a crate of pears. The deckhand had room for the fruit but no room for her bicycle. She could have locked it to the rail and sailed with the crate. Instead she took six pears from the top, handed them to the cook and wheeled the rest back up the hill. At the school gate her daughter was waiting with a flat tyre. The cook would have enough fruit for a tart, and there was still time for the two of them to walk the bicycles home before dark.",
+        "What couldn’t the deckhand take aboard? How many pears went to the cook? Why would Mara’s daughter have to walk her bicycle home?"
       ]
     },
     {
-      "heading": "Work out your words per minute and check your recall",
+      "heading": "Test 2 · Try a slightly quicker pace",
       "paragraphs": [
-        "Divide the word count by your reading time in seconds and multiply by 60. For this passage, 30 seconds gives 200 words per minute. At 40 seconds, it gives 150. Leave the time you spend answering questions out of the calculation.",
-        "The ferry had space for the pears, but the deckhand could not take Mara’s bicycle. Six pears went to the cook. Her daughter had a flat tyre. If you remember the six pears but thought the whole crate sailed, you caught a detail and missed the decision that shaped the scene.",
-        "For a second attempt, choose an unfamiliar passage of similar difficulty. Rereading Mara’s story will feel easier because you already know what happens. For a steadier estimate, time a few pages of a free ebook and use the word count for those pages in the same calculation."
+        "At the interval, Nell counted eleven black umbrellas in the stand by the theatre door. By the time the last guest left, there was only one. She reached for it, then stopped. Her father had mended the handle of hers with a strip of green tape. This one had a silver knob. Outside, a man was waiting under the awning, struggling to open an umbrella with a flash of green at the handle. Nell tapped on the glass and held up the one from the stand. The man laughed, lowered the umbrella and came back inside to make the exchange.",
+        "How many umbrellas were in the stand at the interval? What was on the handle of the umbrella left in the stand? How did Nell recognise her own umbrella outside?"
       ]
     },
     {
-      "heading": "Increase the pace one step at a time",
+      "heading": "Calculate your reading speed in words per minute",
       "paragraphs": [
-        "Read a similar passage slightly faster. In KiN-TXT, start in Rhythm & Emphasis at Normal speed, then try the next comfortable pace or use Acceleration so the change happens gradually. Pause at a difficult sentence. Faster reading is not improved by pretending every sentence deserves the same amount of time.",
-        "Repeat the same recall check. If the main point or important details disappear, return to the previous pace. If recall stays steady and the text still feels comfortable, try another passage before changing the speed again. One good result can reflect an easy topic or familiar vocabulary."
+        "For each 100-word passage, divide 6,000 by the number of seconds you took. If the first took 30 seconds, you read at 200 words per minute (WPM). If the second took 25 seconds, you read at 240 WPM.",
+        "For a passage of any length, multiply the word count by 60 and divide by the seconds. Use fresh text if you try again. Once you know what happens, you can anticipate the ending."
       ]
     },
     {
-      "heading": "Do not treat rereading as failure",
+      "heading": "Check your answers",
       "paragraphs": [
-        "Claims about speed reading sometimes tell readers to stop moving their eyes backwards. A major review of reading research found that regressions can support comprehension. Returning to a name, qualification or earlier claim is part of making sense of a text, not necessarily a habit to eliminate.",
-        "Kinetic word mode reduces the need to choose the next visual position, but it also limits immediate scanning backwards while the text is playing. Use pause and rewind when meaning matters. Page Reader keeps the surrounding paragraph visible and may suit material that needs comparison, checking or annotation."
+        "At the pier, the deckhand had no room for Mara’s bicycle. Six pears went to the cook. Her daughter had a flat tyre. If you remembered the six pears, did you also picture Mara taking the rest of the crate back up the hill?",
+        "At the theatre, there were eleven umbrellas at the interval. The last one had a silver knob. Nell recognised the green tape her father had used to mend the handle of the umbrella the man was carrying.",
+        "Now try explaining the mix-up in one sentence. Forgetting the number eleven still leaves the story intact. Putting the green tape on the umbrella in the stand changes the whole scene. Which kind of detail did you miss?"
       ]
     },
     {
-      "heading": "Train comprehension, not just the timer",
+      "heading": "Choose a pace for your next chapter",
       "paragraphs": [
-        "Vocabulary, familiarity with the subject and the difficulty of the writing all affect pace. Regular reading and better language knowledge are more dependable routes to efficient reading than trying to force every text through at one high speed.",
-        "After several sessions, compare passages of a similar type. Keep the fastest pace at which you can still explain the argument, remember the important details and enjoy the text. On another day, test the same routine with the guide on concentrating when your mind wanders. Attention and speed are related, but they are not the same problem."
+        "Suppose you went from 200 to 240 WPM but lost track of who had which umbrella. Start your next chapter at the easier pace. Let familiar descriptions go by quickly and slow down where someone makes a decision. At the end of the page, look away and explain what changed and why.",
+        "If both scenes made sense, try the quicker pace for a few pages of a book you want to read. At the next chapter break, see if you can tell the story so far in two sentences. If you keep losing the thread, go back to your usual pace and try again on another day with a new chapter.",
+        "These scenes are short and may differ in difficulty. Finishing in 28 seconds instead of 30 takes you from 200 WPM to about 214 WPM. For a book club deadline, time ten minutes with the actual book and use the pages or percentage you covered to estimate how long you have left."
+      ]
+    },
+    {
+      "heading": "When it helps to look back",
+      "paragraphs": [
+        "Try reading the umbrella scene again. The words “This one” refer to the umbrella still in the stand. A glance back at the previous sentences can settle that in a moment. Research on reading and eye movements shows that looking back can help comprehension. The evidence for doubling or tripling your speed while understanding just as much is poor.",
+        "For a second look in KiN-TXT, use the Page button at the top of this guide to keep the surrounding sentences in view. In Word mode, start at Normal and pause when Nell looks outside. You already know the ending, so use this round to choose a view you enjoy.",
+        "You can try both views for free with the two lines above. For a longer read, choose “Use KiN-TXT for free” below and open Ebooks. If you’d like the pace to build gradually, try Accelerate in Word mode. The seven-day Pro trial is optional."
       ]
     }
   ],
   "related": [
+    {
+      "label": "Use a ten-minute reading session to work out how long it will take to finish your book",
+      "url": "/blog/how-long-will-it-take-to-finish-my-book"
+    },
     {
       "label": "How to concentrate on reading when your mind keeps wandering",
       "url": "/blog/how-to-concentrate-on-reading"
@@ -72,7 +85,11 @@
     {
       "label": "PubMed · Eye movements during regular reading, thorough reading and skimming",
       "url": "https://pubmed.ncbi.nlm.nih.gov/33828678/"
+    },
+    {
+      "label": "Schotter, Tran and Rayner · How looking back helps readers understand a sentence",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/24747167/"
     }
   ],
-  "modified": "2026-12-03"
+  "modified": "2026-12-11"
 }
