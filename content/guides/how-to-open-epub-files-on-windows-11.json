@@ -53,8 +53,13 @@
   ],
   "related": [
     {
+      "label": "Once the EPUB opens on your PC, copy it to a Kobo and check the next chapter",
+      "url": "/blog/how-to-add-an-epub-to-kobo"
+    },
+    {
       "label": "Find another free ebook to read on your PC or in a browser",
       "url": "/blog/how-to-read-ebooks-for-free"
     }
-  ]
+  ],
+  "modified": "2026-12-13"
 }

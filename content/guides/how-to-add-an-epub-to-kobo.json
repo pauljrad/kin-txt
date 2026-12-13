@@ -1,0 +1,59 @@
+{
+  "title": "How to add an EPUB to your Kobo and find it in My Books",
+  "description": "Copy a DRM-free EPUB from Windows or Mac to a Kobo eReader by USB. Use a free copy of Little Women to check the import and diagnose a missing book.",
+  "category": "Reading",
+  "date": "2026-12-13",
+  "intro": "Tap Connect on your Kobo, copy the EPUB to the KOBOeReader drive on your computer, then eject the drive and unplug it. The Kobo imports the book after you disconnect. For a free test, try Little Women. These are Mrs March’s words in chapter two.",
+  "sample": "“Merry Christmas, little daughters! I’m glad you began at once, and hope you will keep on.”",
+  "sections": [
+    {
+      "heading": "Start with one book you can identify",
+      "paragraphs": [
+        "This works with a DRM-free EPUB on a Kobo eReader connected to a computer. On the Project Gutenberg page for Little Women linked below, choose EPUB3. Our download was called pg514-images-3.epub. Inside it, the title is Little Women and the second chapter is A Merry Christmas. Those are the names to look for once the file leaves your computer.",
+        "If your own download ends in .acsm, it is a licence for a protected book. Follow the transfer instructions from the shop or library that supplied it. Keep the original file and try the free EPUB separately if you want to check the cable and reader first."
+      ]
+    },
+    {
+      "heading": "Copy the EPUB from Windows or Mac",
+      "paragraphs": [
+        "Turn the Kobo on and plug it directly into the computer with a USB data cable. When the Kobo displays Computer detected, tap Connect. On Windows, open File Explorer and look under This PC for KOBOeReader. On a Mac, look for KOBOeReader in the Finder sidebar.",
+        "Open the drive. Copy the .epub file from Downloads and paste it into the main window of the drive. Keep the original in Downloads. Wait for the copy to finish, then eject KOBOeReader in File Explorer or Finder. Once the computer has released the drive, unplug the cable.",
+        "Watch the Kobo screen for Importing content. When the import finishes, open My Books on the Kobo itself and choose Little Women. In the book’s contents, open chapter two. If Jo wakes on Christmas morning and reaches under her pillow for a book, you’ve opened the chapter from the transferred copy."
+      ]
+    },
+    {
+      "heading": "If the book is missing, check where it stopped",
+      "paragraphs": [
+        "The Kobo charges, but no drive appears. Look for the Connect prompt on the Kobo. A charging symbol alone tells you nothing about data transfer. Try a cable you have used to transfer files, plugged directly into another port on the computer. Until the drive appears, changing the ebook file won’t help.",
+        "The file is on the drive, but the book is missing. Eject and disconnect before looking on the shelf. In My Books, look for the book’s title or author, not the download filename. If Little Women opens but another title doesn’t, you’ve narrowed the problem to that file. Check whether it opens on the computer and whether the provider requires a particular reader.",
+        "The book opens on the Kobo but is missing from the phone app. A USB import belongs to the device you copied it to. Kobo account sync doesn’t distribute that copy to your other devices. Keep the EPUB on your computer if you also want to open it elsewhere."
+      ]
+    },
+    {
+      "heading": "Read the breakfast scene",
+      "paragraphs": [
+        "Once chapter two is open, read on to see what Mrs March asks the girls to do with their Christmas breakfast. If you’d like to compare the sound of her greeting one word at a time with the same line on a page, the two sample buttons above open it in KiN-TXT for free. You can then return to your Kobo for the rest of the chapter."
+      ]
+    }
+  ],
+  "related": [
+    {
+      "label": "Check that the EPUB opens on Windows 11 before copying it to your Kobo",
+      "url": "/blog/how-to-open-epub-files-on-windows-11"
+    }
+  ],
+  "sources": [
+    {
+      "label": "Kobo Help · transfer an unprotected EPUB by USB and find it in My Books",
+      "url": "https://help.kobo.com/hc/en-us/articles/360024775093-Add-non-protected-PDF-and-ePub-files-to-your-Kobo-eReader-using-your-computer"
+    },
+    {
+      "label": "Kobo Help · troubleshoot the USB cable, port and connection prompt",
+      "url": "https://help.kobo.com/hc/en-us/articles/1500005659942-Troubleshoot-issues-connecting-your-eReader-to-your-computer-with-a-USB-cable"
+    },
+    {
+      "label": "Project Gutenberg · Little Women by Louisa May Alcott, free EPUB3 and browser edition",
+      "url": "https://www.gutenberg.org/ebooks/514"
+    }
+  ]
+}
