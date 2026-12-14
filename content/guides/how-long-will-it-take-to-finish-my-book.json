@@ -43,6 +43,10 @@
     {
       "label": "Measure words per minute and check what you understood",
       "url": "/blog/how-to-read-faster-without-losing-comprehension"
+    },
+    {
+      "label": "Before timing a chapter, try the same two sentences one word at a time and on a page",
+      "url": "/blog/read-text-one-word-at-a-time"
     }
   ],
   "sources": [
@@ -54,5 +58,6 @@
       "label": "Project Gutenberg · Stevenson’s Strange Case of Dr Jekyll and Mr Hyde",
       "url": "https://www.gutenberg.org/ebooks/42"
     }
-  ]
+  ],
+  "modified": "2026-12-14"
 }

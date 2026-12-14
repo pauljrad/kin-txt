@@ -1,16 +1,16 @@
 {
-  "title": "Read text one word at a time: try a passage in your browser",
-  "description": "Try a two-sentence word-by-word reader, compare it with the same text on a page, and learn how to prepare a paragraph of your own for playback.",
+  "title": "Read text one word at a time",
+  "description": "Try a free two-sentence story in a one-word reader. Replay a line you missed or open the same passage in Page mode to see how the ending fits.",
   "date": "2026-12-04",
   "category": "Reading",
-  "intro": "To try one-word reading, choose “Try these lines in Word mode” beneath the passage. The words start appearing automatically at Normal pace. To compare the same scene on a page, return here and choose the Page sample. It opens paused so you can look around before starting playback. What do you think the woman heard?",
+  "intro": "Try the clockmaker’s story in Word mode. It plays at Normal pace. What does she hear as she leaves?",
   "sample": "At six, the clockmaker took the last clock off the shop wall and wrapped it in a towel. As she locked the door behind her, the empty shop struck seven.",
   "sections": [
     {
-      "heading": "What changes when the next word is out of sight?",
+      "heading": "Missed the clue? Read the two sentences again",
       "paragraphs": [
-        "In Word mode you meet “empty” before you know what the shop is about to do. In Page mode you can see “struck seven” and glance straight back to “last clock”. Those two phrases set up the puzzle. The scene leaves its solution to you.",
-        "That difference matters when choosing a reader. If you enjoy hearing a sentence unfold, try the next paragraph word by word. If you want to check exactly what the author said, keep the paragraph in view. Reading the sample twice will make it more familiar, so try your preferred view on a fresh paragraph before deciding."
+        "In Word mode, tap the word to pause when you reach the second sentence. Tap the double arrow pointing left beside Play to rewind two sentences. In this short scene, that brings you all the way back to “At six”. Press Play and watch for what she takes off the wall.",
+        "To see both sentences together, return to this guide and choose “Try these lines in Page mode”. It opens paused. Look from “last clock” to “struck seven”. One phrase tells you what the woman carried out of the shop. The other leaves you with a sound to explain."
       ]
     },
     {
@@ -39,6 +39,10 @@
     {
       "label": "Find a free classic to try one paragraph at a time",
       "url": "/blog/how-to-read-ebooks-for-free"
+    },
+    {
+      "label": "Chosen a view for your next chapter? Time ten minutes to estimate when you’ll finish the book",
+      "url": "/blog/how-long-will-it-take-to-finish-my-book"
     }
   ],
   "sources": [
@@ -46,5 +50,6 @@
       "label": "Schotter, Tran and Rayner · Experiment on rereading and comprehension",
       "url": "https://pubmed.ncbi.nlm.nih.gov/24747167/"
     }
-  ]
+  ],
+  "modified": "2026-12-14"
 }
