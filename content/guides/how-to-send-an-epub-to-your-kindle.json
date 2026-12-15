@@ -1,15 +1,15 @@
 {
   "title": "How to send an EPUB to your Kindle",
-  "description": "Move a downloaded EPUB from your computer to your Kindle, find it in your library and check you can read the next chapter offline.",
+  "description": "Send a personal EPUB to your Kindle, find it in your library and check it offline. Borrowed through Libby? Check whether your loan has a Kindle edition first.",
   "date": "2026-12-05",
   "category": "Reading",
-  "intro": "If the book is sitting in Downloads on your computer, you’re almost there. Open Amazon’s Send to Kindle page for the account registered on your Kindle, choose the EPUB file and turn on “Add to your library” before sending it. Then open the library on the Kindle itself and download the book. You can do this in a browser without installing a converter.",
+  "intro": "For an EPUB saved on your computer, open Send to Kindle in the Amazon account you use on your reader. Choose the file, turn on “Add to your library” and send it. If the book is on your Libby Shelf, start there instead. The route depends on which library lent it and which formats that title offers.",
   "sections": [
     {
       "heading": "Start with the file you actually want to read",
       "paragraphs": [
         "Use an EPUB you have permission to upload. For a worked example, open Project Gutenberg’s edition of The Time Machine, linked below. Its download page offers both EPUB3 and files labelled for Kindles. For delivery over the web, pick EPUB3. The other Kindle formats are useful if you’re transferring a file by cable to an older device.",
-        "Look in Downloads for the file ending in .epub. If you see a receipt, a saved web page or a link to read a library loan, stop there. Open a library loan through the library’s supported app or Kindle lending option. Uploading its receipt won’t deliver the book."
+        "In Downloads, look for the file ending in .epub. A receipt or a link to a loan is a clue to go back to the provider. You can check a personal EPUB by opening it on the computer and finding the first chapter before uploading it."
       ]
     },
     {
@@ -18,6 +18,14 @@
         "On the computer holding the file, follow the UK or US Send to Kindle link below, or use the equivalent page on your Amazon store. A shared computer may already be signed in to someone else’s account. Check whose library you’re about to add the book to.",
         "Choose the file or drag it onto the upload area. Amazon’s web service accepts files up to 200 MB each. Leave “Add to your library” on if you want the book on other devices using this account. Send it once and allow time for processing.",
         "Connect the Kindle to Wi-Fi, sync it and open Library. If you usually show only downloaded titles, switch to the full library. Look for The Time Machine under its book title, even if the file in Downloads had a number for a name. Tap the book to download it."
+      ]
+    },
+    {
+      "heading": "Can I send a Libby library book to my Kindle?",
+      "paragraphs": [
+        "Check the library that issued your card. Libby offers Kindle delivery through US libraries. For a loan from a UK library, open the book in Libby on your phone, tablet or computer. The UK Send to Kindle page is still the right place for a personal EPUB such as the Wells download above.",
+        "With a US library card, tap the book cover in Libby and look for Kindle under “Read With” before choosing a download format. For an eligible loan, open Shelf, then Loans. Choose “Read With…” and Kindle. On the Amazon page, check the account and select “Get Library Book”. Connect your Kindle to Wi-Fi and look in its library.",
+        "Already downloaded the loan as an EPUB? Libby says choosing another download format can lock in that choice for this loan. You can finish it in the supported reader. If you want the Kindle edition on a later loan, check “Read With” and choose Kindle when you borrow it again."
       ]
     },
     {
@@ -39,6 +47,10 @@
     {
       "label": "Still choosing a book? Find a free ebook to borrow or download",
       "url": "/blog/how-to-read-ebooks-for-free"
+    },
+    {
+      "label": "Want to read the personal EPUB on your Android phone as well? Open it and check a chapter offline",
+      "url": "/blog/how-to-open-an-epub-file-on-android"
     }
   ],
   "sources": [
@@ -61,6 +73,15 @@
     {
       "label": "Project Gutenberg · Wireless and USB options for Kindle readers",
       "url": "https://www.gutenberg.org/help/reading_options.html"
+    },
+    {
+      "label": "Libby Help · read a US library loan on a Kindle e-reader",
+      "url": "https://help.libbyapp.com/en-us/6017.htm"
+    },
+    {
+      "label": "Libby Help · check Kindle availability and an existing download choice",
+      "url": "https://help.libbyapp.com/en-us/6027.htm"
     }
-  ]
+  ],
+  "modified": "2026-12-15"
 }
