@@ -1,9 +1,9 @@
 {
-  "title": "How to concentrate on reading when your mind keeps wandering",
-  "description": "Lost your place in a book? Try a two-sentence reading exercise, compare word-by-word and page reading, and use a ten-minute routine to pick up the thread.",
+  "title": "How to concentrate on reading",
+  "description": "Lost the thread of a book? Try a two-sentence scene, practise finding the line you missed and leave yourself a cue for the next time you read.",
   "category": "Reading",
   "date": "2026-11-25",
-  "intro": "You reach the bottom of a page and realise you couldn’t say what just happened. Start with two sentences. Read the passage below once. When did you realise what the woman on the platform had come to do?",
+  "intro": "Read these two sentences once. Which words change your mind about why the woman ran for the train?",
   "sections": [
     {
       "heading": "Try the first paragraph of Jekyll and Hyde",
@@ -28,10 +28,11 @@
       ]
     },
     {
-      "heading": "Recover your place without restarting",
+      "heading": "Pick up the thread after an interruption",
       "paragraphs": [
-        "When you notice your attention drifting, stop at the next sentence boundary. Try to explain the last idea in your own words. If you cannot, go back to the last sentence you remember rather than automatically returning to the beginning of the page.",
-        "For a physical book, try moving a bookmark beneath the current line. On a screen, experiment with larger type or a narrower text column. Change one thing at a time so you can tell which adjustment helps."
+        "Suppose the phone rings halfway through the station scene. When you come back, you remember the guard holding the train. Start with the next thing the woman does. If “handed him a paper bag” takes you by surprise, give that line another look. If you remember the handover clearly, go on to what she does as the whistle blows. One detail you recognise can get you reading again.",
+        "If you’re putting a novel down for the evening, leave a question with your bookmark. “Why did she bring him the bag?” will tell you more tomorrow than “page 42”. In a paper book, a slip of paper will do. In a Libby ebook, press and hold a word, select the passage and highlight it. Tap the highlight, choose “Make a note” and add your question.",
+        "When you return, read the line beside your question. If the scene comes back, carry on. If you still can’t tell who handed what to whom, go back to the beginning of that exchange. For a chapter with a large cast, jot down the two names in the conversation before reading further."
       ]
     },
     {
@@ -61,6 +62,10 @@
     {
       "label": "KiN-TXT · reading and writing guides",
       "url": "https://kin-txt.com/blog"
+    },
+    {
+      "label": "Libby Help · leave a note on a highlighted passage in an ebook",
+      "url": "https://help.libbyapp.com/en-us/6136.htm"
     }
   ],
   "related": [
@@ -71,8 +76,12 @@
     {
       "label": "How to read ebooks for free with a library card or a browser",
       "url": "/blog/how-to-read-ebooks-for-free"
+    },
+    {
+      "label": "Have ten quiet minutes? Use one reading session to estimate when you’ll finish the book",
+      "url": "/blog/how-long-will-it-take-to-finish-my-book"
     }
   ],
   "sample": "The guard held the train for a woman running down the platform. She reached his door, handed him a paper bag and stepped back as the whistle blew.",
-  "modified": "2026-12-08"
+  "modified": "2026-12-16"
 }
