@@ -1,0 +1,67 @@
+{
+  "title": "How to open an EPUB in Apple Books on a Mac",
+  "description": "Import a downloaded EPUB into Apple Books, check it against a free copy of Alice in Wonderland and pick up the same book on your iPhone.",
+  "category": "Ebooks",
+  "date": "2026-12-17",
+  "intro": "Open Books on your Mac. In the menu bar, choose File → Import, select the .epub in Downloads and click Import. Double-click the cover in your Books library to start reading. If that works, you can go straight to your first chapter.",
+  "sample": "Alice scarcely stirred when the rabbit hurried past. Then it took a watch from its waistcoat pocket, and she was on her feet.",
+  "sections": [
+    {
+      "heading": "Check the import with Alice",
+      "paragraphs": [
+        "If you’re unsure whether the problem is the file or the app, use a book with a recognisable opening. On the Project Gutenberg page for Alice’s Adventures in Wonderland, choose EPUB3. The file we checked was named pg11-images-3.epub. Drag it from Finder into your library in Books, or use File → Import.",
+        "Open the book and move the pointer to the top of the reading window to find the contents. Choose Chapter I, “Down the Rabbit-Hole”. We checked the downloaded EPUB itself. The chapter starts with Alice beside her sister on the bank, bored by a book with no pictures or conversations. Chapter II is “The Pool of Tears”. Those two landmarks let you check the text and chapter navigation even if your font size changes the page numbers."
+      ]
+    },
+    {
+      "heading": "If double-clicking opens the wrong app",
+      "paragraphs": [
+        "Select the EPUB in Finder and choose File → Open With → Books for this copy. If the same book also opens from inside Books, the file is readable. You can keep using File → Import without changing how your Mac handles other ebooks.",
+        "To make Books the usual choice for EPUB files, select an EPUB in Finder, choose File → Get Info and expand Open with. Choose Books, then Change All. Use that last button only if you want the choice to apply to other files of this type."
+      ]
+    },
+    {
+      "heading": "If Alice opens but another book fails",
+      "paragraphs": [
+        "Check the filename and where the second book came from. For a personal EPUB, download it again from the original source and import the fresh copy. For a library loan, open the loan on the library shelf and check the reading options for that title.",
+        "A download ending in .acsm is a licence used to fetch a protected ebook. Renaming it leaves the contents exactly as they were. Follow the library or shop’s instructions for the compatible app and account. The free Alice file is a way to check an ordinary EPUB independently of that loan."
+      ]
+    },
+    {
+      "heading": "Continue the same chapter on iPhone",
+      "paragraphs": [
+        "First open the chapter on the Mac. If the title is missing from the phone’s Books library, check that both devices use the same Apple Account. On recent versions of macOS, open System Settings, select your name, then iCloud → Drive. Check that Sync this Mac is on and that Books is enabled under Apps Syncing to iCloud Drive.",
+        "On iPhone, open Settings, tap your name, then iCloud. Check iCloud Drive and look for Books under See All or Show All. On iOS 18 and later, also check Settings → Apps → Books, where Home and iCloud Drive control syncing. Open the title on your phone while you still have a connection. If you plan to read on the train, try opening the next chapter offline before leaving.",
+        "For a quick reading break in your browser, try the two-line Alice scene above in KiN-TXT’s Word and Page views. In Word, notice when the watch appears. In Page, glance back at the first line to see what Alice had let pass. Both samples are free. The free reader and optional seven-day Pro trial are below."
+      ]
+    }
+  ],
+  "related": [
+    {
+      "label": "Starting with the file on your iPhone? Find the download and open it in Books",
+      "url": "/blog/how-to-open-an-epub-file-on-iphone"
+    }
+  ],
+  "sources": [
+    {
+      "label": "Apple · import EPUB files into Books on Mac",
+      "url": "https://support.apple.com/guide/books/import-books-audiobooks-or-pdfs-ibkseed72068/mac"
+    },
+    {
+      "label": "Apple · read a book and use its contents on Mac",
+      "url": "https://support.apple.com/en-gb/guide/books/ibks5f526382/mac"
+    },
+    {
+      "label": "Apple · choose which app opens a file in Finder",
+      "url": "https://support.apple.com/en-gb/guide/mac-help/mh35597/mac"
+    },
+    {
+      "label": "Apple · set up iCloud for Books on each device",
+      "url": "https://support.apple.com/en-gb/guide/icloud/mm3941ae3362/icloud"
+    },
+    {
+      "label": "Project Gutenberg · Alice’s Adventures in Wonderland, ebook 11",
+      "url": "https://www.gutenberg.org/ebooks/11"
+    }
+  ]
+}

@@ -51,6 +51,10 @@
     {
       "label": "Using an Android phone as well? Open the EPUB locally or sync it with Play Books",
       "url": "/blog/how-to-open-an-epub-file-on-android"
+    },
+    {
+      "label": "Downloaded the EPUB on your Mac? Import it in Books and continue on your iPhone",
+      "url": "/blog/open-epub-in-apple-books-on-mac"
     }
   ],
   "sources": [
@@ -92,5 +96,5 @@
     }
   ],
   "showAppBanner": true,
-  "modified": "2026-12-07"
+  "modified": "2026-12-17"
 }
