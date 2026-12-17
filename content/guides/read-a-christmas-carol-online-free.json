@@ -37,6 +37,10 @@
   ],
   "related": [
     {
+      "label": "Lost your place between staves? Try a two-sentence exercise for picking up the thread",
+      "url": "/blog/how-to-concentrate-on-reading"
+    },
+    {
       "label": "Find your next free ebook through a library or in your browser",
       "url": "/blog/how-to-read-ebooks-for-free"
     }
@@ -50,5 +54,6 @@
       "label": "Choose EPUB3 or another format · Project Gutenberg edition 46",
       "url": "https://www.gutenberg.org/ebooks/46"
     }
-  ]
+  ],
+  "modified": "2026-12-17"
 }
