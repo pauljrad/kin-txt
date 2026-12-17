@@ -133,6 +133,9 @@ const Landing = () => {
                         <p className="mt-4 text-xs leading-relaxed text-white/50">
                             Pro costs £3.99 per month or £30 per year after the trial. Cancel before the trial ends to avoid a charge.
                         </p>
+                        <a href="/blog/how-to-concentrate-on-reading" className="mt-6 inline-block text-sm text-white/80 underline underline-offset-4 hover:text-white">
+                            Try a two-sentence reading focus exercise
+                        </a>
                     </div>
                 </section>
 
@@ -141,6 +144,7 @@ const Landing = () => {
                     <SonarLogo />
                     <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                       {[
+                        { label: 'Reading guides', href: '/blog' },
                         { label: 'Terms of Use', href: '/terms' },
                         { label: 'Privacy Policy', href: '/privacy' },
                         { label: 'Data Policy', href: '/data' },
