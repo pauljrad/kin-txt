@@ -71,6 +71,10 @@
     {
       "label": "Find a free ebook for a longer timed reading session",
       "url": "/blog/how-to-read-ebooks-for-free"
+    },
+    {
+      "label": "Try the clockmaker’s two-sentence story one word at a time, then look back at the clue in Page mode",
+      "url": "/blog/read-text-one-word-at-a-time"
     }
   ],
   "sources": [
@@ -91,5 +95,5 @@
       "url": "https://pubmed.ncbi.nlm.nih.gov/24747167/"
     }
   ],
-  "modified": "2026-12-11"
+  "modified": "2026-12-19"
 }
