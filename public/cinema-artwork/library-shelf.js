@@ -36,7 +36,7 @@ export function createLibraryShelf({ root, reduced, onOpen, onIndex }) {
       const credit=dot("span","sleeve-credit","");
       const cap=dot("strong","sleeve-title",book.title);
       const by=dot("span","sleeve-author",book.author);
-      button.dataset.longTitle=String(book.title.length>31);
+      button.dataset.longTitle=String(book.title.length>23);
       credit.append(cap,by);
       button.append(stamp,serial,coverFor(book.id,button),credit);deck.append(button);
       return button;
