@@ -87,6 +87,59 @@ padding:14px 16px 13px;color:#f2f0e9;animation:result-in 340ms cubic-bezier(.2,.
 #preview-profile{font:11px monospace;letter-spacing:1px;color:#bcbab0;margin:0 0 18px}
 #pick-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}
 @media(max-height:530px){#discover-result{bottom:124px;padding:8px 12px}.pick-mark{margin-bottom:4px}#pick-actions{margin-top:4px}}
+
+/* Library: a contact-print archive with a fan of physical-looking sleeves. */
+#scenes .scene:nth-child(4){justify-content:flex-start;padding-top:clamp(66px,16vh,147px)}
+#scenes .scene:nth-child(4) small{margin-bottom:15px}
+#scenes .scene:nth-child(4) button{font-size:clamp(44px,15vw,106px);white-space:nowrap}
+#scenes .scene:nth-child(4) p{margin:14px 0 0}
+#library-shelf{position:absolute;z-index:1;inset:clamp(172px,33vh,270px) 0 max(75px,calc(env(safe-area-inset-bottom) + 65px));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none}
+#library-shelf[hidden]{display:none}
+#shelf-deck{position:relative;width:min(100%,650px);height:clamp(128px,35vh,270px);max-height:70%;perspective:690px;touch-action:none;pointer-events:auto}
+#shelf-deck::after{position:absolute;content:"";left:9%;right:9%;bottom:5%;border-top:1px solid #34332f;z-index:-1}
+.archive-sleeve{position:absolute;left:50%;top:48%;display:grid;grid-template-rows:auto 1fr auto auto auto;justify-items:start;text-align:left;
+ background:#181817;color:#a5a397;border:1px solid #605e54;border-left:4px solid #39382f;
+ padding:12px 10px 11px;overflow:hidden;cursor:grab;touch-action:none;will-change:transform;
+ box-shadow:4px 8px 26px #0009;line-height:1;border-radius:0}
+.archive-sleeve[hidden]{display:none}
+.archive-sleeve[data-selected=true]{background:#eae6da;color:#161512;border-color:#f4f1e7;border-left-color:#b6ac96;cursor:pointer}
+.sleeve-stamp,.sleeve-kind,.sleeve-author,.sleeve-serial{font:9px/1.18 monospace;letter-spacing:.6px}
+.sleeve-stamp{font-weight:800}
+.sleeve-serial{position:absolute;top:13px;right:10px}
+.sleeve-perforations{width:100%;height:12px;align-self:center;border-top:1px solid currentColor;border-bottom:1px solid currentColor;opacity:.35;position:relative;overflow:hidden}
+.sleeve-perforations::after{content:"";position:absolute;inset:3px 0;background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 8px)}
+.sleeve-kind{opacity:.57;margin-bottom:4px}
+.sleeve-title{font:900 clamp(13px,4.4vw,23px)/.98 Arial,sans-serif;letter-spacing:-.052em;overflow-wrap:anywhere;margin-bottom:7px;text-wrap:pretty}
+.sleeve-author{max-width:100%;overflow-wrap:anywhere}
+#shelf-controls{width:min(89%,410px);pointer-events:auto}
+#shelf-strip,#shelf-actions{display:flex;align-items:center;justify-content:space-between;gap:9px;font:10px monospace;letter-spacing:1px}
+#shelf-strip{border-block:1px solid #514f46;color:#c4bfb0}
+#shelf-strip button,#shelf-actions button{min-height:39px;padding:6px 7px;font:inherit;letter-spacing:inherit}
+#shelf-strip button{min-width:42px;font:19px/1 monospace}
+#shelf-strip button:disabled,#shelf-actions button:disabled{opacity:.35;cursor:default}
+#shelf-actions{padding-top:3px;justify-content:center}
+#shelf-open{font-weight:800!important;color:#eae6da}
+#shelf-index{color:#aaa69a;border-left:1px solid #514f46}
+#shelf-status{color:#c0bdb2;text-align:center;min-height:12px;margin:0;font:10px monospace;letter-spacing:.35px}
+.archive-search{width:min(100%,440px);background:#151513;color:#f3eee1;border:1px solid #767167;font:16px Arial;padding:12px;margin-bottom:18px;border-radius:0;user-select:text!important;-webkit-user-select:text!important}
+.archive-index-entry{display:block;width:100%;min-height:48px;text-align:left;padding:12px 0;border-top:1px solid #4b483e;font:600 clamp(17px,4vw,26px)/1.15 Arial,sans-serif}
+.archive-index-entry small{display:block;color:#aaa399;font:10px/1.4 monospace;margin-top:4px}
+.archive-no-results{color:#bcb5a5}
+@media(max-height:610px){
+ #scenes .scene:nth-child(4){padding-top:69px}
+ #scenes .scene:nth-child(4) small{margin-bottom:10px}
+ #scenes .scene:nth-child(4) p{margin-top:8px}
+ #library-shelf{inset-block-start:164px;gap:4px}
+ #shelf-deck{height:clamp(110px,31vh,190px)}
+ .archive-sleeve{padding:8px}.sleeve-serial{top:8px}.sleeve-title{font-size:clamp(12px,3.8vw,19px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .shelf-enter #shelf-controls{animation:opening-ink 430ms ease-out 650ms both}
+ .library-opening #scenes .scene:nth-child(4) small{animation:opening-ink 270ms ease-out 430ms both}
+ .library-opening #scenes .scene:nth-child(4) button{animation:opening-type 380ms cubic-bezier(.2,.65,.32,1) 570ms both}
+ .library-opening #scenes .scene:nth-child(4) p{animation:opening-ink 330ms ease-out 730ms both}
+}
+
 /* Opening credits: ink first, a clean reveal of the type, then the controls. */
 @keyframes opening-ink{from{opacity:0}to{opacity:1}}
 @keyframes opening-type{from{opacity:0;clip-path:inset(-10px 100% -10px -4px)}to{opacity:1;clip-path:inset(-10px -4px -10px -4px)}}
@@ -119,4 +172,7 @@ padding:14px 16px 13px;color:#f2f0e9;animation:result-in 340ms cubic-bezier(.2,.
 </style>  
   
   
-</head><body><div id="stage"><canvas id="film"></canvas><iframe id="world-globe" title="Interactive Global Voices globe" tabindex="-1"></iframe><button class="brand" id="brand" aria-label="Open index" aria-expanded="false"><span>KiN</span><span>-</span><span>TXT</span></button><div class="meta">CINEMA OF WORDS</div><div id="scenes"></div><button id="wheel-centre" aria-label="Select current TXT" type="button" hidden disabled></button><button id="discover-sphere" type="button" aria-label="Pick a random recommendation from the Discover sphere. Up and Down rotate it." hidden></button><button type="button" class="hint" id="hint" disabled>MOVE THROUGH THE WORDS</button><div id="discover-tools" role="group" aria-label="Filter recommendations" hidden><button id="filter-ebooks" type="button" aria-pressed="true">Ebooks</button><button id="filter-articles" type="button" aria-pressed="true">Articles</button><output id="discover-count" aria-live="polite"></output></div><button type="button" id="world-browse" hidden>BROWSE STORIES</button><button id="reading-list" type="button">SIGN IN</button><section class="discover-result" id="discover-result" aria-labelledby="pick-title" hidden><p class="pick-mark" id="pick-kind"></p><h2 id="pick-title"></h2><p id="pick-credit"></p><div id="pick-actions"><a id="pick-open" rel="noopener noreferrer" target="_blank"></a><a id="pick-license" href="https://creativecommons.org/licenses/by/3.0/" rel="noopener noreferrer" target="_blank" hidden>CC BY</a></div><button id="pick-close" type="button" aria-label="Dismiss recommendation">×</button></section><div id="pick-live" role="status" aria-live="polite"></div><div class="edge"><button id="prev">PREVIOUS</button><span id="chapter">I — IV</span><button id="next">NEXT</button></div><section class="panel" id="panel" inert aria-hidden="true"><h1 id="pt"></h1><div id="items"></div><button class="back" id="back">RETURN TO THE FILM</button></section></div><div id="demo-note">DESIGN PREVIEW · LIVE SITE UNCHANGED</div><script type="module" src="./cinema-preview.js"></script></body></html>
+</head><body><div id="stage"><canvas id="film"></canvas><iframe id="world-globe" title="Interactive Global Voices globe" tabindex="-1"></iframe><button class="brand" id="brand" aria-label="Open index" aria-expanded="false"><span>KiN</span><span>-</span><span>TXT</span></button><div class="meta">CINEMA OF WORDS</div><div id="scenes"></div><section id="library-shelf" aria-label="KiN-TXT ebook archive" data-book-count="0" hidden>
+<div id="shelf-deck" role="group" aria-label="Swipe to browse the ebook sleeves"></div>
+<div id="shelf-controls"><div id="shelf-strip"><button type="button" id="shelf-prev" aria-label="Previous ebook">‹</button><output id="shelf-position" aria-live="polite">—</output><button type="button" id="shelf-next" aria-label="Next ebook">›</button></div>
+<div id="shelf-actions"><button type="button" id="shelf-open">READ EBOOK</button><button type="button" id="shelf-index">A–Z INDEX</button></div><p id="shelf-status" role="status"></p></div></section><button id="wheel-centre" aria-label="Select current TXT" type="button" hidden disabled></button><button id="discover-sphere" type="button" aria-label="Pick a random recommendation from the Discover sphere. Up and Down rotate it." hidden></button><button type="button" class="hint" id="hint" disabled>MOVE THROUGH THE WORDS</button><div id="discover-tools" role="group" aria-label="Filter recommendations" hidden><button id="filter-ebooks" type="button" aria-pressed="true">Ebooks</button><button id="filter-articles" type="button" aria-pressed="true">Articles</button><output id="discover-count" aria-live="polite"></output></div><button type="button" id="world-browse" hidden>BROWSE STORIES</button><button id="reading-list" type="button">SIGN IN</button><section class="discover-result" id="discover-result" aria-labelledby="pick-title" hidden><p class="pick-mark" id="pick-kind"></p><h2 id="pick-title"></h2><p id="pick-credit"></p><div id="pick-actions"><a id="pick-open" rel="noopener noreferrer" target="_blank"></a><a id="pick-license" href="https://creativecommons.org/licenses/by/3.0/" rel="noopener noreferrer" target="_blank" hidden>CC BY</a></div><button id="pick-close" type="button" aria-label="Dismiss recommendation">×</button></section><div id="pick-live" role="status" aria-live="polite"></div><div class="edge"><button id="prev">PREVIOUS</button><span id="chapter">I — IV</span><button id="next">NEXT</button></div><section class="panel" id="panel" inert aria-hidden="true"><h1 id="pt"></h1><div id="items"></div><button class="back" id="back">RETURN TO THE FILM</button></section></div><div id="demo-note">DESIGN PREVIEW · LIVE SITE UNCHANGED</div><script type="module" src="./cinema-preview.js"></script></body></html>

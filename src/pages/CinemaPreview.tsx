@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { getVerifiedPreviewDocuments, type SavedDocument } from "@/lib/documentDatabase";
+import { AVAILABLE_EBOOKS } from "@/components/EbookLibrary";
+import { type ParsedText, parseFile } from "@/lib/textParser";
 import { KineticPlayer } from "@/components/KineticPlayer";
 import { supabase } from "@/integrations/supabase/client";
 import { type Story, mapStoriesToCountries } from "@/lib/globalVoicesCountries";
 
 const protocol = "kin-cinema-read-v1";
 const frameSrc = "/cinema-artwork/index.html";
+const shelfBooks = AVAILABLE_EBOOKS.map(({ id, title, author }) => ({ id, title, author }));
 
 function toWheelTitle(doc: SavedDocument) {
   let count = 0;
@@ -82,6 +85,33 @@ export default function CinemaPreview() {
   }, [world, publicGroups]);
   useEffect(postWorld, [postWorld]);
   const [request, setRequest] = useState(0);
+  const [ebook, setEbook] = useState<{ id: string; parsed: ParsedText } | null>(null);
+  const ebookLoading = useRef<AbortController | null>(null);
+  const postShelf = useCallback(() => {
+    frame.current?.contentWindow?.postMessage({ protocol, type: "ebooks", books: shelfBooks }, window.location.origin);
+  }, []);
+  const openEbook = useCallback(async (id: string) => {
+    const selected = AVAILABLE_EBOOKS.find(book => book.id === id);
+    if (!selected || ebookLoading.current) return;
+    const request = new AbortController();
+    ebookLoading.current = request;
+    const timer = window.setTimeout(() => request.abort("timeout"), 18000);
+    try {
+      const response = await fetch(selected.filePath, { signal: request.signal });
+      if (!response.ok) throw new Error("Ebook unavailable");
+      const file = new File([await response.blob()], selected.id + ".epub", { type: "application/epub+zip" });
+      const parsed = await parseFile(file);
+      if (!parsed.paragraphs.length) throw new Error("Empty book");
+      if (ebookLoading.current !== request) return;
+      setEbook({ id, parsed });
+      frame.current?.contentWindow?.postMessage({ protocol, type: "ebook-result", phase: "ready" }, window.location.origin);
+    } catch {
+      if (ebookLoading.current === request) frame.current?.contentWindow?.postMessage({ protocol, type: "ebook-result", phase: "error" }, window.location.origin);
+    } finally {
+      window.clearTimeout(timer);
+      if (ebookLoading.current === request) ebookLoading.current = null;
+    }
+  }, []);
   const [openId, setOpenId] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const valid = userId && !isLoading && !signingOut && library?.owner === userId ? library : null;
@@ -112,7 +142,13 @@ export default function CinemaPreview() {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
       const data = event.data;
       if (!data || data.protocol !== protocol) return;
-      if (data.type === "ready") { postLibrary(); postWorld(); }
+      if (data.type === "ready") { postLibrary(); postWorld(); postShelf(); }
+      if (data.type === "ebook-open" && typeof data.id === "string") void openEbook(data.id);
+      if (data.type === "ebook-cancel") {
+        const request = ebookLoading.current;
+        ebookLoading.current = null;
+        request?.abort();
+      }
       if (data.type === "world-feed") void loadWorld(false);
       if (data.type === "world-retry") void loadWorld(true);
       if (data.type === "signin" && phase === "signedout") navigate("/login?returnTo=cinema");
@@ -135,13 +171,22 @@ export default function CinemaPreview() {
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [navigate, phase, postLibrary, postWorld, loadWorld, userId, signingOut, valid]);
+  }, [navigate, phase, postLibrary, postWorld, loadWorld, userId, signingOut, valid, postShelf, openEbook]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000" }}>
-      <iframe ref={frame} onLoad={() => { postLibrary(); postWorld(); }} src={frameSrc} title="KiN-TXT Cinema of Words"
+      <iframe ref={frame} onLoad={() => { postLibrary(); postWorld(); postShelf(); }} src={frameSrc} title="KiN-TXT Cinema of Words"
         style={{ position: "absolute", inset: 0, border: 0, width: "100%", height: "100%",
-          visibility: active ? "hidden" : "visible" }} />
+          visibility: active || ebook ? "hidden" : "visible" }} />
+      {ebook && (
+        <div className="fixed inset-0 z-50 bg-background" aria-label="KiN-TXT ebook reader">
+          <KineticPlayer key={ebook.id} parsedText={ebook.parsed} isEbook
+            onBack={() => {
+              setEbook(null);
+              frame.current?.contentWindow?.postMessage({ protocol, type: "library-return" }, window.location.origin);
+            }} />
+        </div>
+      )}
       {active && (
         <div className="fixed inset-0 z-50 bg-background" aria-label="Read-only saved-text preview">
           <KineticPlayer key={active.id} parsedText={active.parsedText} initialProgress={active.progress}
