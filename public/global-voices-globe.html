@@ -37,8 +37,8 @@
 <body>
 <canvas id="g"></canvas>
 <div id="tooltip"></div>
-<script src="https://d3js.org/d3.v7.min.js"></script>
-<script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="/cinema-artwork/map-data/d3-geo.js"></script>
+<script src="/cinema-artwork/map-data/topojson-client.js"></script>
 <script>
 (function(){
   'use strict';
@@ -54,7 +54,7 @@
      approaches it, and only the polygons on screen are drawn. */
   var LAYERS = [
     { name:'110m', from: 0,   verts:'~6k',
-      urls:['/countries-110m.json', 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'] },
+      urls:['/cinema-artwork/map-data/countries-110m.json', '/countries-110m.json', 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'] },
     { name:'mid',  from: 3,   verts:'~31k',
       urls:['/countries-mid.json',  'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json'] },
     { name:'50m',  from: 7,   verts:'~100k',
@@ -84,6 +84,8 @@
   var MAX_SHAPES    = 4000; // hard ceiling on shapes drawn in one pass
   var TAU = Math.PI * 2, HALF_PI = Math.PI / 2;
 
+  var cinemaMode = new URLSearchParams(location.search).get('embed') === 'cinema';
+  if(cinemaMode)document.body.style.background='transparent';
   var LAND = '#ffffff', OCEAN = '#000000';
   /* One accent against a black-and-white map. Painted near-opaque rather than
      as a translucent wash: 55% orange over white land muddies into peach, and
@@ -120,7 +122,7 @@
   var yearColours = {};     // year -> colour chosen by whoever owns the globe
   var hover = null, selected = null, selectTimer = null;
 
-  var spinning = true, dragging = false;
+  var spinning = !cinemaMode, dragging = false;
   var lm = [0,0], lt = [0,0], dragDist = 0;
   var hadMultiTouch = false, touchStart = 0, lastHover = 0;
   var lastTier = null, lastLevel = -1;
@@ -129,7 +131,7 @@
   function post(o){
     var s = JSON.stringify(o);
     try{ if(window.ReactNativeWebView) window.ReactNativeWebView.postMessage(s); }catch(e){}
-    try{ if(window.parent !== window) window.parent.postMessage(s,'*'); }catch(e){}
+    try{ if(window.parent !== window) window.parent.postMessage(s,location.origin); }catch(e){}
   }
 
   window.addEventListener('message', function(e){
@@ -138,6 +140,7 @@
       var msg = JSON.parse(e.data);
       switch(msg.type){
         case 'newsCountries': newsCountries = Array.isArray(msg.names) ? msg.names : []; for(var i=0;i<LAYERS.length;i++) LAYERS[i].lit=null; invalidate(); break;
+        case 'cinemaReset': if(cinemaMode){vel=[0,0];hideTip();hover=null;select(null);spinning=false;rot=HOME_ROT.slice();setScale(base);sync();} break;
         case 'flyTo':        window.globeAPI.flyTo(msg.lat, msg.lon, msg.radius); break;
         case 'addPins':      window.globeAPI.addPins(msg.data); break;
         case 'setAutoRotate':window.globeAPI.setAutoRotate(msg.enabled); break;

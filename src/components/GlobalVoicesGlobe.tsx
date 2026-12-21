@@ -1,30 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-type Story = { id: string; title: string; description: string };
-type Country = { properties: { name: string } };
-const aliases: Record<string, string[]> = {
-  'United States of America': ['United States', 'USA', 'U.S.', 'American', 'Washington DC'],
-  'United Kingdom': ['UK', 'Britain', 'British', 'England', 'Scotland', 'Wales', 'London'],
-  'Turkey': ['Türkiye', 'Turkish', 'Istanbul', 'Ankara'],
-  'Russia': ['Russian', 'Moscow'], 'Ukraine': ['Ukrainian', 'Kyiv'],
-  'China': ['Chinese', 'Beijing'], 'Japan': ['Japanese', 'Tokyo'],
-  'India': ['Indian', 'Delhi', 'Mumbai'], 'Pakistan': ['Pakistani'],
-  'France': ['French', 'Paris'], 'Germany': ['German', 'Berlin'],
-  'Brazil': ['Brazilian'], 'Mexico': ['Mexican'], 'South Korea': ['South Korean', 'Seoul'],
-  'Iran': ['Iranian', 'Tehran'], 'Israel': ['Israeli'], 'Palestine': ['Palestinian', 'Gaza', 'West Bank'],
-  'Myanmar': ['Burma', 'Burmese'], 'Vietnam': ['Vietnamese'],
-  'Taiwan': ['Taiwanese'], 'Indonesia': ['Indonesian'], 'Philippines': ['Filipino'],
-  'Bangladesh': ['Bangladeshi'], 'Nigeria': ['Nigerian'], 'Kenya': ['Kenyan'],
-  'South Africa': ['South African'], 'Egypt': ['Egyptian'], 'Lebanon': ['Lebanese'],
-  'Syria': ['Syrian'], 'Afghanistan': ['Afghan'], 'Canada': ['Canadian'],
-  'Australia': ['Australian'], 'Argentina': ['Argentinian'], 'Venezuela': ['Venezuelan'],
-  'Georgia': [], 'Czechia': ['Czech Republic'], 'Dem. Rep. Congo': ['Democratic Republic of the Congo', 'DR Congo'],
-};
-const ambiguous = new Set(['Georgia','Chad','Jordan','Turkey','Guinea','Niger','Mali','Congo','Oman','Benin','Togo']);
-function matches(text: string, term: string) {
-  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp('(?:^|[^\\p{L}])' + escaped + '(?=$|[^\\p{L}])', ambiguous.has(term) ? 'u' : 'iu').test(text);
-}
+import { type Story, type Country, mapStoriesToCountries } from "@/lib/globalVoicesCountries";
+
 export function GlobalVoicesGlobe({ stories, onFilter }: { stories: Story[]; onFilter: (ids: string[] | null) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [names, setNames] = useState<string[]>([]);
@@ -38,17 +15,8 @@ export function GlobalVoicesGlobe({ stories, onFilter }: { stories: Story[]; onF
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, []);
-  const mapping = useMemo(() => {
-    const result = new Map<string, string[]>();
-    for (const story of stories) {
-      const find = (value: string) => names.filter(name => [name, ...(aliases[name] || [])].some(term => matches(value, term)));
-      const headline = find(story.title);
-      for (const name of headline.length ? headline : find(story.description.replace(/<[^>]*>/g, ' '))) {
-        result.set(name, [...(result.get(name) || []), story.id]);
-      }
-    }
-    return result;
-  }, [stories, names]);
+  const mapping = useMemo(() => new Map([...mapStoriesToCountries(stories, names)]
+    .map(([country, items]) => [country, items.map(item => item.id)])), [stories, names]);
   useEffect(() => {
     const receive = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== frame.current?.contentWindow || typeof e.data !== 'string') return;
