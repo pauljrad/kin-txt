@@ -1,3 +1,5 @@
+import { coverFor } from "./library-covers.js";
+
 // The archive sleeves are a visual browsing surface, not a second catalogue.
 export function createLibraryShelf({ root, reduced, onOpen, onIndex }) {
   const deck = root.querySelector("#shelf-deck");
@@ -31,12 +33,12 @@ export function createLibraryShelf({ root, reduced, onOpen, onIndex }) {
       button.setAttribute("aria-label",book.title+" by "+book.author);
       const stamp=dot("span","sleeve-stamp","KiN-TXT");
       const serial=dot("span","sleeve-serial",number(i+1));
-      const kind=dot("span","sleeve-kind","CLASSIC EDITION");
+      const credit=dot("span","sleeve-credit","");
       const cap=dot("strong","sleeve-title",book.title);
       const by=dot("span","sleeve-author",book.author);
-      const bars=dot("span","sleeve-perforations","");
-      bars.setAttribute("aria-hidden","true");
-      button.append(stamp,serial,bars,kind,cap,by);deck.append(button);
+      button.dataset.longTitle=String(book.title.length>31);
+      credit.append(cap,by);
+      button.append(stamp,serial,coverFor(book.id,button),credit);deck.append(button);
       return button;
     });
     sync();kick();

@@ -97,20 +97,22 @@ padding:14px 16px 13px;color:#f2f0e9;animation:result-in 340ms cubic-bezier(.2,.
 #library-shelf[hidden]{display:none}
 #shelf-deck{position:relative;width:min(100%,650px);height:clamp(128px,35vh,270px);max-height:70%;perspective:690px;touch-action:none;pointer-events:auto}
 #shelf-deck::after{position:absolute;content:"";left:9%;right:9%;bottom:5%;border-top:1px solid #34332f;z-index:-1}
-.archive-sleeve{position:absolute;left:50%;top:48%;display:grid;grid-template-rows:auto 1fr auto auto auto;justify-items:start;text-align:left;
- background:#181817;color:#a5a397;border:1px solid #605e54;border-left:4px solid #39382f;
- padding:12px 10px 11px;overflow:hidden;cursor:grab;touch-action:none;will-change:transform;
- box-shadow:4px 8px 26px #0009;line-height:1;border-radius:0}
+/* A small-format, two-ink cinema print series. */
+.archive-sleeve{position:absolute;left:50%;top:48%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:5px;align-items:stretch;text-align:left;
+ background:var(--paper);color:var(--i);border:1px solid #646057;padding:9px 8px 8px;overflow:hidden;cursor:grab;touch-action:none;
+ will-change:transform;box-shadow:4px 8px 26px #0009;line-height:1;border-radius:0;container-type:inline-size}
 .archive-sleeve[hidden]{display:none}
-.archive-sleeve[data-selected=true]{background:#eae6da;color:#161512;border-color:#f4f1e7;border-left-color:#b6ac96;cursor:pointer}
-.sleeve-stamp,.sleeve-kind,.sleeve-author,.sleeve-serial{font:9px/1.18 monospace;letter-spacing:.6px}
-.sleeve-stamp{font-weight:800}
-.sleeve-serial{position:absolute;top:13px;right:10px}
-.sleeve-perforations{width:100%;height:12px;align-self:center;border-top:1px solid currentColor;border-bottom:1px solid currentColor;opacity:.35;position:relative;overflow:hidden}
-.sleeve-perforations::after{content:"";position:absolute;inset:3px 0;background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 8px)}
-.sleeve-kind{opacity:.57;margin-bottom:4px}
-.sleeve-title{font:900 clamp(13px,4.4vw,23px)/.98 Arial,sans-serif;letter-spacing:-.052em;overflow-wrap:anywhere;margin-bottom:7px;text-wrap:pretty}
-.sleeve-author{max-width:100%;overflow-wrap:anywhere}
+.archive-sleeve[data-selected=true]{border-color:color-mix(in srgb,var(--paper) 52%,var(--i));cursor:pointer}
+.archive-sleeve:not([data-selected=true]) .sleeve-art{opacity:.78}
+.archive-sleeve:focus-visible{outline:2px solid #fff5da;outline-offset:3px}
+.sleeve-stamp,.sleeve-author,.sleeve-serial{font:9px/1.2 monospace;letter-spacing:.6px}
+.sleeve-stamp{display:block;font-weight:900;padding-right:22px;padding-bottom:4px;border-bottom:1px solid currentColor}
+.sleeve-serial{position:absolute;top:9px;right:8px}
+.sleeve-art{display:block;width:100%;height:100%;min-height:0;overflow:hidden}
+.sleeve-credit{display:block;border-top:1px solid currentColor;padding-top:5px;min-width:0}
+.sleeve-title{display:block;font:950 clamp(15px,15cqi,24px)/.94 Arial,sans-serif;letter-spacing:-.035em;overflow-wrap:anywhere;text-transform:uppercase;margin:0 0 4px;text-wrap:balance}
+.archive-sleeve[data-long-title=true] .sleeve-title{font-size:clamp(12px,11.2cqi,19px);line-height:1.01}
+.sleeve-author{display:block;font-size:clamp(8px,6cqi,10px);letter-spacing:.31px;text-transform:uppercase;overflow-wrap:anywhere}
 #shelf-controls{width:min(89%,410px);pointer-events:auto}
 #shelf-strip,#shelf-actions{display:flex;align-items:center;justify-content:space-between;gap:9px;font:10px monospace;letter-spacing:1px}
 #shelf-strip{border-block:1px solid #514f46;color:#c4bfb0}
@@ -131,7 +133,7 @@ padding:14px 16px 13px;color:#f2f0e9;animation:result-in 340ms cubic-bezier(.2,.
  #scenes .scene:nth-child(4) p{margin-top:8px}
  #library-shelf{inset-block-start:164px;gap:4px}
  #shelf-deck{height:clamp(110px,31vh,190px)}
- .archive-sleeve{padding:8px}.sleeve-serial{top:8px}.sleeve-title{font-size:clamp(12px,3.8vw,19px)}
+ .archive-sleeve{padding:8px}.sleeve-serial{top:8px}
 }
 @media(prefers-reduced-motion:no-preference){
  .shelf-enter #shelf-controls{animation:opening-ink 430ms ease-out 650ms both}
