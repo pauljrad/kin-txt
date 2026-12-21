@@ -91,12 +91,15 @@ padding:14px 16px 13px;color:#f2f0e9;animation:result-in 340ms cubic-bezier(.2,.
 @keyframes opening-ink{from{opacity:0}to{opacity:1}}
 @keyframes opening-type{from{opacity:0;clip-path:inset(-10px 100% -10px -4px)}to{opacity:1;clip-path:inset(-10px -4px -10px -4px)}}
 @media(prefers-reduced-motion:no-preference){
-  .film-opening .brand,.film-opening .meta,.film-opening #scenes .scene:first-child small{
+  .film-opening .brand,.film-opening .meta,.read-reopening #scenes .scene:first-child small,
+  .film-opening #scenes .scene:first-child small{
     animation:opening-ink 280ms ease-out 560ms both
   }
+  .read-reopening #scenes .scene:first-child button,
   .film-opening #scenes .scene:first-child button{
     animation:opening-type 380ms cubic-bezier(.2,.65,.32,1) 720ms both
   }
+  .read-reopening #scenes .scene:first-child p,
   .film-opening #scenes .scene:first-child p{
     animation:opening-ink 270ms ease-out 980ms both
   }

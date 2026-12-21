@@ -147,7 +147,10 @@ export default function CinemaPreview() {
           <KineticPlayer key={active.id} parsedText={active.parsedText} initialProgress={active.progress}
             emphasisWords={active.emphasisWords} whisperedWords={active.whisperedWords}
             isEbook={active.fileType === "epub"} creatorExperience={active.creatorExperience}
-            onBack={() => setOpenId(null)} />
+            onBack={() => {
+              setOpenId(null);
+              frame.current?.contentWindow?.postMessage({ protocol, type: "read-replay" }, window.location.origin);
+            }} />
         </div>
       )}
     </div>

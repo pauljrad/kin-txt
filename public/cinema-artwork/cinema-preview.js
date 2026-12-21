@@ -125,12 +125,15 @@ function z(){
  o("world-browse").hidden=p!==2||I;it(innerWidth,innerHeight)
 }
 function U(t){
+ const to=Math.max(0,Math.min(3,t));
+ if(to===0&&p!==0)startReadReplay();
+ if(to!==0&&p===0)finishOpening();
  if((t===1||t===2)&&p!==t)worldTab.warm();
  if(t===2&&p!==2){startWorldOpening();worldTab.enter()}
  if(t!==2){finishWorldOpening();worldTab.leave()}
  if(t===1&&p!==1&&!k)st();
  if(t!==1){discoverField.leave();clearRecommendation()}
- p=Math.max(0,Math.min(3,t));K=p;
+ p=to;K=p;
  o("chapter").textContent=pt[p]+" — IV";o("prev").disabled=p===0;o("next").disabled=p===3;z()
 }
 // A fixed index and twelve radial marks: each 30° step advances one title.
@@ -224,13 +227,22 @@ function drawWorldGlobe(ctx,alpha,elapsed,orbit,tilt){
 }
 
 if(openingStart!==null)openingRoot.classList.add("film-opening");
+function startReadReplay(){
+  if(k)return;
+  finishOpening();
+  // Restart the title keyframes even if the return lands in the same frame.
+  void openingRoot.offsetWidth;
+  openingStart=Date.now();
+  openingRoot.classList.add("read-reopening");
+}
 function finishOpening(){
   if(openingStart===null)return;
   openingStart=null;
-  openingRoot.classList.remove("film-opening");
+  openingRoot.classList.remove("film-opening","read-reopening");
 }
 A.addEventListener("pointerdown",finishOpening,{capture:true});
 document.addEventListener("keydown",finishOpening,{capture:true});
+window.addEventListener("pageshow",event=>{if(event.persisted&&p===0&&!I)startReadReplay()});
 function Xt(t,n,e,c){a.save(),a.globalAlpha=c,a.translate(n*.69+w*20,e*.48+T*20);let d=t===0?wheelScale(n,e):Math.min(n,e)/390;a.scale(d,d),a.strokeStyle="#dedcd5",a.fillStyle="#dedcd5",a.lineWidth=.7;let h=It%11;if(t===0){
   const elapsed=openingStart===null?2000:(Date.now()-openingStart)/2;
   const completed=!!s[u]&&M(s[u])==="history";
@@ -341,6 +353,7 @@ window.addEventListener("message",event=>{
  if(event.origin!==location.origin||event.source!==window.parent||!data||
     data.protocol!==protocol)return;
  if(data.type==="world-data"){worldTab.receive(data);return}
+ if(data.type==="read-replay"){if(p===0&&!I)startReadReplay();return}
  if(data.type!=="library"||
     !["loading","signedout","ready","error"].includes(data.phase)||!Array.isArray(data.titles))return;
  applyReadingList(data.phase,data.titles);
