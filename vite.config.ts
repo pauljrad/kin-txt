@@ -18,6 +18,7 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     mode === "development" && componentTagger(),
     VitePWA({
+      disable: true, // This private preview must not cache account responses.
       registerType: "autoUpdate",
       includeAssets: ["favicon-v3.ico", "apple-touch-icon-v3.png", "robots.txt"],
       manifest: {

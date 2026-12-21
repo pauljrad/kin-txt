@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>#demo-note{position:fixed;left:25px;bottom:max(18px,env(safe-area-inset-bottom));z-index:5;color:#b8b6af;font:10px monospace;letter-spacing:1px;pointer-events:none}
+</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>KiN-TXT / Cinema of Words</title><style>
+*{box-sizing:border-box}html,body{margin:0;background:#000;color:#f2f0e9;font-family:Arial,Helvetica,sans-serif;overflow:hidden}button,a{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-decoration:none}button:focus-visible,a:focus-visible{outline:1px solid #fff;outline-offset:5px}#stage{position:fixed;inset:0;overflow:hidden;touch-action:none}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.brand{position:absolute;z-index:4;top:max(26px,env(safe-area-inset-top));left:25px;font-size:26px;font-weight:900;letter-spacing:-2px;padding:0}.brand span{display:inline-block;transition:transform .7s}.brand[aria-expanded=true] span:first-child{transform:translateX(-4px)}.brand[aria-expanded=true] span:last-child{transform:translateX(12px)}.meta{position:absolute;right:25px;top:max(32px,env(safe-area-inset-top));font:9px monospace;letter-spacing:2px;color:#999}.scene{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 7vw;pointer-events:none;will-change:transform,opacity}.scene button{pointer-events:auto;text-align:left;padding:0;line-height:.83;font-size:clamp(64px,18vw,170px);font-weight:900;letter-spacing:-.095em;max-width:100%;transition:letter-spacing .5s,transform .5s;mix-blend-mode:difference}.scene button:active{letter-spacing:-.035em;transform:scale(.95)}.scene small{font:10px monospace;letter-spacing:3px;margin-bottom:24px}.scene p{font-size:12px;letter-spacing:1px;max-width:240px;line-height:1.5;margin:28px 0 0}.edge{position:absolute;bottom:max(32px,env(safe-area-inset-bottom));left:25px;right:25px;display:flex;justify-content:space-between;align-items:center;font:10px monospace;letter-spacing:2px;z-index:2}.edge button{padding:12px 0;color:#aaa}.edge button:hover{color:white}.hint{position:absolute;bottom:100px;left:25px;font:9px monospace;letter-spacing:2px;color:#888}.panel{position:absolute;inset:0;z-index:3;background:#000;opacity:0;visibility:hidden;transform:scale(1.07);transition:opacity .65s,transform .65s,visibility .65s;overflow:auto;padding:max(105px,calc(env(safe-area-inset-top) + 80px)) 7vw 40px;touch-action:pan-y}.panel.open{opacity:1;visibility:visible;transform:scale(1)}.panel h1{font-size:clamp(48px,12vw,100px);letter-spacing:-.08em;margin:0 0 40px;line-height:.9}.panel a,.panel .setting{display:block;text-align:left;width:100%;padding:20px 0;border-top:1px solid #444;font-size:clamp(22px,6vw,42px);letter-spacing:-.045em}.panel a small{display:block;font:10px monospace;letter-spacing:1px;color:#999;margin-top:9px}.panel .back{font:10px monospace;letter-spacing:2px;margin:35px 0;padding:12px 0}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Keep a hold in the full-screen concept from invoking iOS text selection or callouts. */
+#stage, #stage *, #demo-note {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Match the poster typography without splitting Discover on narrow phones. */
+#scenes .scene:nth-child(2) button {
+  white-space: nowrap;
+  font-size: clamp(34px, 16.5vw, 170px);
+}
+/* The Read artwork and all original scene geometry remain unchanged. */
+#wheel-centre{position:absolute;z-index:2;transform:translate(-50%,-50%);border-radius:50%;padding:0;background:transparent;touch-action:none;cursor:pointer}
+#wheel-centre[hidden]{display:none}
+#wheel-centre:disabled{pointer-events:none}
+#scenes .scene:first-child p{height:18px;position:relative;white-space:nowrap;overflow:visible;max-width:240px;width:min(240px,86vw);text-overflow:ellipsis}
+#scenes .scene:first-child p[data-selection=true]{top:12px;max-width:232px;width:min(232px,76vw)}
+.txt-reel{position:absolute;inset:-2px 0 auto;height:56px;overflow:hidden;background:#070707;isolation:isolate;pointer-events:none}
+.txt-reel::before{content:"";position:absolute;inset:14px 0 auto 0;height:26px;border-block:1px solid #55544f;opacity:.62;pointer-events:none}
+.txt-reel::after{content:"";position:absolute;left:0;top:22px;width:2px;height:11px;background:var(--gate-ink,#c6c4b9);opacity:var(--gate-lock,1);pointer-events:none}
+.txt-reel-row{position:absolute;inset:14px 0 auto 0;height:26px;display:flex;align-items:center;padding:0 9px 0 12px;overflow:hidden;transform-origin:12px center;color:#f6f5ee;font-size:clamp(13px,3.85vw,15px);font-weight:700;line-height:1.02;letter-spacing:-.035em;backface-visibility:hidden}
+.txt-reel-row[data-state=history]{color:#b9b9b5}
+.reel-copy{min-width:0;width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:inherit}
+#hint[data-wheel=true]{white-space:pre-line;line-height:1.6}
+#scenes .scene:first-child p[data-detail]::after{content:attr(data-detail);display:block;font:9px monospace;letter-spacing:1.3px;color:#aaa;position:absolute;top:60px;left:0;right:0;white-space:nowrap;background:#0c0c0c;padding:3px 5px}
+
+/* The reel and its progress strip share one fine inset keyline. */
+#scenes .scene:first-child p[data-selection=true] .txt-reel,
+#scenes .scene:first-child p[data-detail]::after{
+  outline:1px solid #595850;outline-offset:-1px
+}
+
+#discover-sphere{position:absolute;z-index:2;transform:translate(-50%,-50%);border-radius:50%;padding:0;pointer-events:none}
+#discover-sphere:focus-visible{outline:1px solid #aaa;outline-offset:3px}
+html,body,#stage{overscroll-behavior:none}
+#hint[data-action=true]{z-index:2;padding:10px 8px;margin:-10px -8px;min-height:35px}
+#hint:disabled{cursor:default;pointer-events:none}
+#stage[data-discover-pull=ready] #hint{color:#f5f2e8}
+#stage[data-discover-result] #hint{visibility:hidden}
+#stage[data-discover-tab=true] #hint{bottom:max(129px,calc(env(safe-area-inset-bottom) + 121px));text-align:left}
+#discover-tools{position:absolute;z-index:2;bottom:max(79px,calc(env(safe-area-inset-bottom) + 71px));left:25px;right:25px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:10px monospace;letter-spacing:.5px}
+#discover-tools[hidden]{display:none}
+#discover-tools button{border:1px solid #67655d;padding:0 9px;min-height:37px;white-space:nowrap}
+#discover-tools button[aria-pressed=true]{color:#f3efe3;background:#20201d}
+#discover-tools button[aria-pressed=false]{color:#a4a29a;background:#070707;text-decoration:line-through;border-style:dashed}
+#discover-count{margin-left:auto;color:#aaa;white-space:nowrap}
+#reading-list{position:absolute;z-index:2;bottom:max(75px,calc(env(safe-area-inset-bottom) + 67px));left:25px;min-height:36px;padding:8px 7px;margin-left:-7px;font:10px monospace;letter-spacing:1.15px}
+#reading-list[hidden]{display:none}
+#list-form{max-width:420px}
+#list-form p,#list-message{color:#c4c0b4;font:14px/1.4 Arial;margin:0 0 14px}
+#list-form label{display:grid;gap:5px;margin:12px 0;font:11px monospace;letter-spacing:.7px}
+#list-form input{width:100%;border:1px solid #6a6760;background:#151513;color:#f2f0eb;font:16px Arial;padding:11px;border-radius:0;-webkit-user-select:auto;user-select:auto}
+#list-form button,#list-signout{border:1px solid #77736a;color:#f2f0eb;padding:10px 12px;font:11px monospace;min-height:40px;margin:5px 0}
+#list-form button:disabled{opacity:.5}
+#list-form a{font:12px Arial;border:0;padding:10px 0;letter-spacing:0}
+#list-auth-status{min-height:1.2em;margin-top:12px!important}
+#list-items a small{color:#bdbab1}
+#stage[data-discover-pull=winding] #hint::after{content:" · KEEP PULLING"}
+#discover-result{z-index:2;position:absolute;left:7vw;width:min(86vw,460px);bottom:max(129px,calc(env(safe-area-inset-bottom) + 121px));border:1px solid #66635b;background:#0b0b0a;
+padding:14px 16px 13px;color:#f2f0e9;animation:result-in 340ms cubic-bezier(.2,.72,.25,1) both;box-shadow:0 10px 38px #000b}
+#discover-result[hidden]{display:none}
+@keyframes result-in{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.pick-mark{font:10px monospace;letter-spacing:1.6px;color:#aaa;margin:0 34px 8px 0}
+#pick-title{font-size:clamp(19px,5.4vw,28px);letter-spacing:-.045em;line-height:1.05;margin:0;text-wrap:pretty}
+#pick-credit{font:11px monospace;letter-spacing:.35px;color:#bbb;margin:8px 0 0}
+#pick-actions{display:flex;align-items:center;gap:14px;margin-top:11px;font:10px monospace;letter-spacing:.7px;flex-wrap:wrap}
+#pick-open,#pick-license{padding:6px 0}
+#pick-open{border-bottom:1px solid #888}
+#pick-license{color:#aaa}
+#pick-close{position:absolute;right:4px;top:3px;min-width:42px;min-height:41px;font:22px Arial,sans-serif;color:#c5c3b9}
+#preview-profile{font:11px monospace;letter-spacing:1px;color:#bcbab0;margin:0 0 18px}
+#pick-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}
+@media(max-height:530px){#discover-result{bottom:124px;padding:8px 12px}.pick-mark{margin-bottom:4px}#pick-actions{margin-top:4px}}
+/* Opening credits: ink first, a clean reveal of the type, then the controls. */
+@keyframes opening-ink{from{opacity:0}to{opacity:1}}
+@keyframes opening-type{from{opacity:0;clip-path:inset(-10px 100% -10px -4px)}to{opacity:1;clip-path:inset(-10px -4px -10px -4px)}}
+@media(prefers-reduced-motion:no-preference){
+  .film-opening .brand,.film-opening .meta,.film-opening #scenes .scene:first-child small{
+    animation:opening-ink 280ms ease-out 560ms both
+  }
+  .film-opening #scenes .scene:first-child button{
+    animation:opening-type 380ms cubic-bezier(.2,.65,.32,1) 720ms both
+  }
+  .film-opening #scenes .scene:first-child p{
+    animation:opening-ink 270ms ease-out 980ms both
+  }
+  .film-opening #hint,.film-opening .edge,.film-opening #demo-note{
+    animation:opening-ink 280ms ease-out 1270ms both
+  }
+}
+</style>  
+  
+  
+</head><body><div id="stage"><canvas id="film"></canvas><button class="brand" id="brand" aria-label="Open index" aria-expanded="false"><span>KiN</span><span>-</span><span>TXT</span></button><div class="meta">CINEMA OF WORDS</div><div id="scenes"></div><button id="wheel-centre" aria-label="Select current TXT" type="button" hidden disabled></button><button id="discover-sphere" type="button" aria-label="Pick a random recommendation from the Discover sphere. Up and Down rotate it." hidden></button><button type="button" class="hint" id="hint" disabled>MOVE THROUGH THE WORDS</button><div id="discover-tools" role="group" aria-label="Filter recommendations" hidden><button id="filter-ebooks" type="button" aria-pressed="true">Ebooks</button><button id="filter-articles" type="button" aria-pressed="true">Articles</button><output id="discover-count" aria-live="polite"></output></div><button id="reading-list" type="button">SIGN IN</button><section class="discover-result" id="discover-result" aria-labelledby="pick-title" hidden><p class="pick-mark" id="pick-kind"></p><h2 id="pick-title"></h2><p id="pick-credit"></p><div id="pick-actions"><a id="pick-open" rel="noopener noreferrer" target="_blank"></a><a id="pick-license" href="https://creativecommons.org/licenses/by/3.0/" rel="noopener noreferrer" target="_blank" hidden>CC BY</a></div><button id="pick-close" type="button" aria-label="Dismiss recommendation">×</button></section><div id="pick-live" role="status" aria-live="polite"></div><div class="edge"><button id="prev">PREVIOUS</button><span id="chapter">I — IV</span><button id="next">NEXT</button></div><section class="panel" id="panel" inert aria-hidden="true"><h1 id="pt"></h1><div id="items"></div><button class="back" id="back">RETURN TO THE FILM</button></section></div><div id="demo-note">DESIGN PREVIEW · LIVE SITE UNCHANGED</div><script type="module" src="./cinema-preview.js"></script></body></html>

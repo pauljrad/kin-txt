@@ -61,6 +61,8 @@ export interface SavedDocument {
   updatedAt: number;
   fileType?: string;
   isOffline?: boolean;
+  emphasisWords?: string[];
+  whisperedWords?: string[];
   creatorExperience?: CreatorExperience;
 }
 
@@ -248,6 +250,19 @@ export async function getDocuments(): Promise<SavedDocument[]> {
     ...doc,
     isOffline: offlineIds.has(doc.id)
   }));
+}
+
+// Preview only: no guest data or offline fallback, and no access to KiNs' documents.
+export async function getVerifiedPreviewDocuments(userId: string): Promise<SavedDocument[]> {
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || user?.id !== userId) throw new Error("Sign in again to load your texts.");
+
+  const { data, error } = await supabase.from('documents')
+    .select('*').eq('user_id', userId)
+    .order('updated_at', { ascending: false }).limit(100);
+  if (error) throw error;
+  return (data ?? []).filter(doc => doc.user_id === userId)
+    .map(doc => dbToSavedDocument(doc as DatabaseDocument & { source?: string; file_type?: string }));
 }
 
 export async function saveDocument(doc: {

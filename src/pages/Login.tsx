@@ -26,6 +26,7 @@ const Login = forwardRef<HTMLDivElement>((_, ref) => {
   const [displayName, setDisplayName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [searchParams] = useSearchParams();
+  const returnPath = searchParams.get('returnTo') === 'cinema' ? '/cinema' : '/home';
   const [isSignUp, setIsSignUp] = useState(searchParams.get('signup') === 'true');
   const [errors, setErrors] = useState<{ email?: string; confirmEmail?: string; password?: string; confirmPassword?: string }>({});
   const [isPongGameActive, setIsPongGameActive] = useState(false);
@@ -36,9 +37,9 @@ const Login = forwardRef<HTMLDivElement>((_, ref) => {
   // Redirect if already logged in
   useEffect(() => {
     if (!authLoading && user) {
-      navigate('/home');
+      navigate(returnPath, { replace: true });
     }
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, navigate, returnPath]);
 
   // Use shared pull-down gesture hook
   usePullGesture(true);
