@@ -37,6 +37,10 @@
   ],
   "related": [
     {
+      "label": "Try the clockmaker’s two-sentence mystery one word at a time. Can you spot what makes the last line strange?",
+      "url": "/blog/read-text-one-word-at-a-time"
+    },
+    {
       "label": "Lost your place between staves? Try a two-sentence exercise for picking up the thread",
       "url": "/blog/how-to-concentrate-on-reading"
     },
@@ -55,5 +59,5 @@
       "url": "https://www.gutenberg.org/ebooks/46"
     }
   ],
-  "modified": "2026-12-17"
+  "modified": "2026-12-27"
 }
