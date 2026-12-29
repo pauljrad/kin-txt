@@ -40,6 +40,10 @@
     {
       "label": "Starting with the file on your iPhone? Find the download and open it in Books",
       "url": "/blog/how-to-open-an-epub-file-on-iphone"
+    },
+    {
+      "label": "Read the same DRM-free EPUB on a Kobo: copy the file from Finder by USB",
+      "url": "/blog/how-to-add-an-epub-to-kobo"
     }
   ],
   "sources": [
@@ -63,5 +67,6 @@
       "label": "Project Gutenberg · Alice’s Adventures in Wonderland, ebook 11",
       "url": "https://www.gutenberg.org/ebooks/11"
     }
-  ]
+  ],
+  "modified": "2026-12-29"
 }
