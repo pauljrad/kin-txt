@@ -26,6 +26,7 @@ interface WordSpeed {
 
 interface KineticPlayerProps {
   parsedText: ParsedText;
+  privatePreview?: boolean;
   documentId?: string;
   guideSlug?: string;
   initialView?: 'word' | 'page';
@@ -55,6 +56,7 @@ export function KineticPlayer(props: KineticPlayerProps) {
 
 function KineticPlayerCore({
   parsedText,
+  privatePreview = false,
   documentId,
   initialProgress,
   initialView,
@@ -764,10 +766,10 @@ function KineticPlayerCore({
 
   // Save progress when it changes
   useEffect(() => {
-    if (documentId && onProgressChange) {
+    if ((documentId || privatePreview) && onProgressChange) {
       onProgressChange(currentParagraph, currentWord);
     }
-  }, [currentParagraph, currentWord, documentId, onProgressChange]);
+  }, [currentParagraph, currentWord, documentId, privatePreview, onProgressChange]);
 
   // Seek to a specific word index
   const seekToIndex = useCallback((targetIndex: number) => {
@@ -1002,7 +1004,7 @@ function KineticPlayerCore({
 
         // Fetch AI summary of the completed chapter in background
         const completedChapter = completedChapterIndex >= 0 ? chapters[completedChapterIndex] : null;
-        if (completedChapter) {
+        if (completedChapter && !privatePreview) {
           try {
             const chapterStart = completedChapter.startParagraph;
             const chapterEnd = enteringChapter.startParagraph;
@@ -1132,7 +1134,7 @@ function KineticPlayerCore({
       setIsPlaying(false);
       setIsComplete(true);
     }
-  }, [parsedText, resetInterval, accelerationMode, isEbook, chapters, lastChapterIndex, directedExperience]);
+  }, [parsedText, resetInterval, accelerationMode, isEbook, chapters, lastChapterIndex, directedExperience, privatePreview]);
 
   useEffect(() => {
     // Clear any existing timeout first

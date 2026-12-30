@@ -171,10 +171,82 @@ padding:14px 16px 13px;color:#f2f0e9;animation:result-in 340ms cubic-bezier(.2,.
     animation:opening-ink 280ms ease-out 1270ms both
   }
 }
+
+/* Chapter V: the light ceiling. A restrained editorial control strip, not another
+   card grid. Text sits beneath the canopy with the same type as Read. */
+#scenes .scene:nth-child(5){justify-content:flex-end;padding-bottom:calc(var(--add-controls-height,146px) + max(76px,calc(env(safe-area-inset-bottom) + 68px)) + 34px)}
+#scenes .scene:nth-child(5) small{margin-bottom:18px}
+#scenes .scene:nth-child(5) button{font-size:clamp(58px,18vw,158px)}
+#scenes .scene:nth-child(5) p{margin:13px 0 0;max-width:100%;font-size:12px}
+#add-controls{position:absolute;z-index:2;left:7vw;right:7vw;bottom:max(76px,calc(env(safe-area-inset-bottom) + 68px));max-width:510px;color:#f2f0e9;touch-action:pan-y}
+#add-controls[hidden],#add-controls [hidden]{display:none!important}
+#add-methods{border-top:1px solid #77756e;display:grid;background:#000c}
+#add-methods button{display:grid;grid-template-columns:24px 1fr auto 16px;align-items:center;gap:8px;text-align:left;border-bottom:1px solid #3d3c39;min-height:43px;padding:8px 0}
+#add-methods button .add-num{font:9px monospace;color:#85847e;letter-spacing:.8px}
+#add-methods button .add-kind{font:700 17px/1 Arial;letter-spacing:-.035em}
+#add-methods button .add-desc{font:9px/1.2 monospace;letter-spacing:.6px;color:#aaa9a2}
+#add-methods button .add-mark{font:17px/1 monospace;color:#cbc9c0}
+#add-methods button:active .add-mark,#add-methods button[aria-pressed=true] .add-mark{color:white}
+#add-controls[data-mode]:not([data-mode=""]) #add-methods{grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #3d3c39}
+#add-controls[data-mode]:not([data-mode=""]) #add-methods button{grid-template-columns:17px auto;gap:4px;padding:6px 4px 6px 0;border-bottom:0;min-height:40px}
+#add-controls[data-mode]:not([data-mode=""]) #add-methods button .add-kind{font-size:13px}
+#add-controls[data-mode]:not([data-mode=""]) #add-methods .add-desc,#add-controls[data-mode]:not([data-mode=""]) #add-methods .add-mark{display:none}
+#add-methods button[aria-pressed=true] .add-kind{color:white;text-decoration:underline;text-underline-offset:5px}
+#add-form{background:#080807;border:1px solid #77756e;border-top:0;padding:12px;max-height:min(53vh,360px);overflow:auto;overscroll-behavior:contain}
+#add-form header{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:9px}
+#add-heading{font:10px monospace;letter-spacing:1.4px;color:#aaa9a3;margin:0}
+#add-dismiss{min-width:35px;height:31px;font:21px/1 monospace;text-align:center}
+#add-form input:not([type=file]),#add-form textarea{display:block;width:100%;font:16px/1.3 Arial,sans-serif;color:#f2f0e9;background:#111;border:1px solid #5e5d57;border-radius:0;padding:11px;user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;touch-action:auto}
+#add-form textarea{height:100px;resize:vertical}
+#add-drop{position:relative;display:grid;place-content:center;text-align:center;min-height:78px;border:1px dashed #77756e;cursor:pointer;padding:10px;gap:6px;font:700 16px Arial}
+#add-drop[data-drag=true]{background:#222}
+#add-drop span{font:10px monospace;letter-spacing:.5px;color:#a3a29a}
+#add-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#add-drop:focus-within{outline:1px solid #fff}
+#add-submit,#add-read{margin-top:9px;width:100%;min-height:40px;border:1px solid #d4d2c8;color:#080807;background:#e7e5dd;text-align:center;font:700 11px monospace;letter-spacing:1.1px}
+#add-submit:disabled{opacity:.45}
+#add-status{font:12px/1.35 Arial;color:#d0cdc4;margin:8px 0 0;overflow-wrap:anywhere}
+#add-status:empty{display:none}
+#add-status[data-phase=error]{color:#f5e8df}
+#add-done p,#add-private{font:9px/1.3 monospace;letter-spacing:.55px;color:#99968e;margin:8px 0 0}
+#add-recent{display:grid;grid-template-columns:1fr 20px;align-items:center;text-align:left;width:100%;margin-top:8px;border:1px solid #575650;background:#10100f;padding:8px 10px;gap:5px}
+#add-draft-title{font:700 13px Arial;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#add-draft-count{grid-column:1;font:9px monospace;color:#a7a59c;letter-spacing:.45px}
+#add-recent i{grid-row:1 / span 2;grid-column:2;font:17px monospace;text-align:center}
+#stage[data-add-tab=true] #hint{display:none}
+@media(max-height:610px){
+ #scenes .scene:nth-child(5){padding-bottom:calc(var(--add-controls-height,146px) + 90px)}
+ #scenes .scene:nth-child(5) small{margin-bottom:11px}
+ #scenes .scene:nth-child(5) p{margin-top:8px}
+ #add-controls{bottom:70px}
+ #add-methods button{min-height:38px}
+ #add-form{max-height:47vh}
+}
+@media(prefers-reduced-motion:no-preference){
+ .add-opening #scenes .scene:nth-child(5) small{animation:opening-ink 320ms ease-out 950ms both}
+ .add-opening #scenes .scene:nth-child(5) button{animation:opening-type 460ms cubic-bezier(.2,.65,.32,1) 1150ms both}
+ .add-opening #scenes .scene:nth-child(5) p{animation:opening-ink 330ms ease-out 1500ms both}
+ .add-opening #add-controls{animation:opening-ink 390ms ease-out 1600ms both}
+}
+
 </style>  
   
   
 </head><body><div id="stage"><canvas id="film"></canvas><iframe id="world-globe" title="Interactive Global Voices globe" tabindex="-1"></iframe><button class="brand" id="brand" aria-label="Open index" aria-expanded="false"><span>KiN</span><span>-</span><span>TXT</span></button><div class="meta">CINEMA OF WORDS</div><div id="scenes"></div><section id="library-shelf" aria-label="KiN-TXT ebook archive" data-book-count="0" hidden>
 <div id="shelf-deck" role="group" aria-label="Swipe to browse the ebook sleeves"></div>
 <div id="shelf-controls"><div id="shelf-strip"><button type="button" id="shelf-prev" aria-label="Previous ebook">‹</button><output id="shelf-position" aria-live="polite">—</output><button type="button" id="shelf-next" aria-label="Next ebook">›</button></div>
-<div id="shelf-actions"><button type="button" id="shelf-open">READ EBOOK</button><button type="button" id="shelf-index">A–Z INDEX</button></div><p id="shelf-status" role="status"></p></div></section><button id="wheel-centre" aria-label="Select current TXT" type="button" hidden disabled></button><button id="discover-sphere" type="button" aria-label="Pick a random recommendation from the Discover sphere. Up and Down rotate it." hidden></button><button type="button" class="hint" id="hint" disabled>MOVE THROUGH THE WORDS</button><div id="discover-tools" role="group" aria-label="Filter recommendations" hidden><button id="filter-ebooks" type="button" aria-pressed="true">Ebooks</button><button id="filter-articles" type="button" aria-pressed="true">Articles</button><output id="discover-count" aria-live="polite"></output></div><button type="button" id="world-browse" hidden>BROWSE STORIES</button><button id="reading-list" type="button">SIGN IN</button><section class="discover-result" id="discover-result" aria-labelledby="pick-title" hidden><p class="pick-mark" id="pick-kind"></p><h2 id="pick-title"></h2><p id="pick-credit"></p><div id="pick-actions"><a id="pick-open" rel="noopener noreferrer" target="_blank"></a><a id="pick-license" href="https://creativecommons.org/licenses/by/3.0/" rel="noopener noreferrer" target="_blank" hidden>CC BY</a></div><button id="pick-close" type="button" aria-label="Dismiss recommendation">×</button></section><div id="pick-live" role="status" aria-live="polite"></div><div class="edge"><button id="prev">PREVIOUS</button><span id="chapter">I — IV</span><button id="next">NEXT</button></div><section class="panel" id="panel" inert aria-hidden="true"><h1 id="pt"></h1><div id="items"></div><button class="back" id="back">RETURN TO THE FILM</button></section></div><div id="demo-note">DESIGN PREVIEW · LIVE SITE UNCHANGED</div><script type="module" src="./cinema-preview.js"></script></body></html>
+<div id="shelf-actions"><button type="button" id="shelf-open">READ EBOOK</button><button type="button" id="shelf-index">A–Z INDEX</button></div><p id="shelf-status" role="status"></p></div></section><section id="add-controls" aria-label="Add a TXT to the preview" data-mode="" hidden>
+<div id="add-methods" role="group" aria-label="Import method">
+<button type="button" data-mode="file" aria-pressed="false"><span class="add-num">01</span><span class="add-kind">File</span><span class="add-desc">PDF · EPUB · WORD · TXT</span><span class="add-mark">+</span></button>
+<button type="button" data-mode="url" aria-pressed="false"><span class="add-num">02</span><span class="add-kind">Link</span><span class="add-desc">WEBSITES · ARTICLES</span><span class="add-mark">+</span></button>
+<button type="button" data-mode="paste" aria-pressed="false"><span class="add-num">03</span><span class="add-kind">Text</span><span class="add-desc">PASTE YOUR OWN WORDS</span><span class="add-mark">+</span></button>
+</div>
+<div id="add-form" hidden><header><p id="add-heading"></p><button type="button" id="add-dismiss" aria-label="Close import form">×</button></header>
+<div data-pane="file" hidden><label id="add-drop">Choose or drop a file<span>PDF / EPUB / DOCX / TXT · UP TO 32 MB</span><input type="file" id="add-file" aria-label="Choose PDF, EPUB, Word or TXT" accept=".pdf,.epub,.doc,.docx,.txt,application/pdf,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"></label></div>
+<div data-pane="url" hidden><input id="add-url" type="url" aria-label="Public webpage address" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://…"></div>
+<div data-pane="paste" hidden><textarea id="add-paste" aria-label="Paste text" placeholder="Bring your own words…"></textarea></div>
+<button type="button" id="add-submit" hidden>ADD TXT</button>
+<p id="add-status" role="status" aria-live="polite"></p><div id="add-done" hidden><button type="button" id="add-read">READ NOW →</button><p>ADDED TO READ · THIS PREVIEW SESSION ONLY</p></div></div>
+<button type="button" id="add-recent" hidden aria-label="Reopen latest preview import"><span id="add-draft-title"></span><span id="add-draft-count"></span><i>↗</i></button>
+<p id="add-private">PRIVATE PREVIEW · YOUR IMPORTS ARE SESSION ONLY</p>
+</section><button id="wheel-centre" aria-label="Select current TXT" type="button" hidden disabled></button><button id="discover-sphere" type="button" aria-label="Pick a random recommendation from the Discover sphere. Up and Down rotate it." hidden></button><button type="button" class="hint" id="hint" disabled>MOVE THROUGH THE WORDS</button><div id="discover-tools" role="group" aria-label="Filter recommendations" hidden><button id="filter-ebooks" type="button" aria-pressed="true">Ebooks</button><button id="filter-articles" type="button" aria-pressed="true">Articles</button><output id="discover-count" aria-live="polite"></output></div><button type="button" id="world-browse" hidden>BROWSE STORIES</button><button id="reading-list" type="button">SIGN IN</button><section class="discover-result" id="discover-result" aria-labelledby="pick-title" hidden><p class="pick-mark" id="pick-kind"></p><h2 id="pick-title"></h2><p id="pick-credit"></p><div id="pick-actions"><a id="pick-open" rel="noopener noreferrer" target="_blank"></a><a id="pick-license" href="https://creativecommons.org/licenses/by/3.0/" rel="noopener noreferrer" target="_blank" hidden>CC BY</a></div><button id="pick-close" type="button" aria-label="Dismiss recommendation">×</button></section><div id="pick-live" role="status" aria-live="polite"></div><div class="edge"><button id="prev">PREVIOUS</button><span id="chapter">I — V</span><button id="next">NEXT</button></div><section class="panel" id="panel" inert aria-hidden="true"><h1 id="pt"></h1><div id="items"></div><button class="back" id="back">RETURN TO THE FILM</button></section></div><div id="demo-note">DESIGN PREVIEW · LIVE SITE UNCHANGED</div><script type="module" src="./cinema-preview.js"></script></body></html>

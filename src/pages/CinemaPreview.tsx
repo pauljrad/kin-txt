@@ -4,12 +4,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { getVerifiedPreviewDocuments, type SavedDocument } from "@/lib/documentDatabase";
 import { AVAILABLE_EBOOKS } from "@/components/EbookLibrary";
 import { type ParsedText, parseFile } from "@/lib/textParser";
+import { importCinemaText, type CinemaImport, type CinemaImportResult } from "@/lib/cinemaImport";
 import { KineticPlayer } from "@/components/KineticPlayer";
 import { supabase } from "@/integrations/supabase/client";
 import { type Story, mapStoriesToCountries } from "@/lib/globalVoicesCountries";
 
 const protocol = "kin-cinema-read-v1";
 const frameSrc = "/cinema-artwork/index.html";
+type DraftImport = CinemaImportResult & { id: string; owner: string | null; progress: { paragraph: number; word: number } };
 const shelfBooks = AVAILABLE_EBOOKS.map(({ id, title, author }) => ({ id, title, author }));
 
 function toWheelTitle(doc: SavedDocument) {
@@ -112,15 +114,74 @@ export default function CinemaPreview() {
       if (ebookLoading.current === request) ebookLoading.current = null;
     }
   }, []);
+  // Imported material remains in React memory only. Never write to the production
+  // documents table, update reading progress, or trigger paid emphasis analysis.
+  const [drafts, setDrafts] = useState<DraftImport[]>([]);
+  const [draftOpenId, setDraftOpenId] = useState<string | null>(null);
+  const pendingImport = useRef<AbortController | null>(null);
+  const currentOwner = useRef(userId);
+  currentOwner.current = userId;
+  const scopedDrafts = useMemo(() => drafts.filter(item => item.owner === userId), [drafts, userId]);
+  const draftActive = scopedDrafts.find(item => item.id === draftOpenId);
+  const updateDraftProgress = useCallback((paragraph: number, word: number) => {
+    setDrafts(items => items.map(item => item.id === draftOpenId &&
+      (item.progress.paragraph !== paragraph || item.progress.word !== word) ? { ...item, progress: { paragraph, word } } : item));
+  }, [draftOpenId]);
+  const postImportResult = useCallback((value: Record<string, unknown>) => {
+    frame.current?.contentWindow?.postMessage({ protocol, type: "import-result", ...value }, window.location.origin);
+  }, []);
+  const cancelImport = useCallback(() => {
+    pendingImport.current?.abort();
+    pendingImport.current = null;
+  }, []);
+  useEffect(() => {
+    cancelImport(); setDrafts(items => items.filter(item => item.owner === userId)); setDraftOpenId(null);
+    return cancelImport;
+  }, [userId, cancelImport]);
+
+  const submitImport = useCallback(async (input: CinemaImport, requestId: string) => {
+    if (pendingImport.current) return;
+    const controller = new AbortController();
+    pendingImport.current = controller;
+    const owner = currentOwner.current;
+    const timer = window.setTimeout(() => controller.abort("timeout"), 45_000);
+    try {
+      const result = await importCinemaText(input, controller.signal);
+      if (pendingImport.current !== controller || owner !== currentOwner.current) return;
+      const id = "draft-" + crypto.randomUUID();
+      setDrafts(items => [{ ...result, id, owner, progress: { paragraph: 0, word: 0 } }, ...items.filter(item => item.owner === owner)].slice(0, 12));
+      postImportResult({ phase: "ready", requestId, id, title: result.title, words: result.words, source: result.source });
+    } catch (error) {
+      if (pendingImport.current === controller) {
+        postImportResult({ phase: "error", requestId, message: controller.signal.aborted ? "Import timed out. Try a smaller text or another public link." :
+          error instanceof Error ? error.message : "Couldn’t import this text." });
+      }
+    } finally {
+      window.clearTimeout(timer);
+      if (pendingImport.current === controller) pendingImport.current = null;
+    }
+  }, [postImportResult]);
+  const postDrafts = useCallback(() => {
+    frame.current?.contentWindow?.postMessage({ protocol, type: "import-drafts", items: scopedDrafts.map(({ id, title, words, source }) => ({ id, title, words, source })) }, window.location.origin);
+  }, [scopedDrafts]);
+  useEffect(postDrafts, [postDrafts]);
+
   const [openId, setOpenId] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const valid = userId && !isLoading && !signingOut && library?.owner === userId ? library : null;
-  const phase = signingOut ? "signedout" : isLoading ? "loading" : !userId ? "signedout" : valid?.phase ?? "loading";
-  const titles = useMemo(() => valid?.items.map(toWheelTitle) ?? [], [valid]);
+  const authPhase = signingOut ? "signedout" : isLoading ? "loading" : !userId ? "signedout" : valid?.phase ?? "loading";
+  const phase = scopedDrafts.length && !signingOut ? "ready" : authPhase;
+  const titles = useMemo(() => [
+    ...(valid?.items.map(toWheelTitle) ?? []),
+    ...scopedDrafts.map(doc => {
+      const wordsBefore = doc.parsed.paragraphs.slice(0, doc.progress.paragraph).reduce((total, para) => total + para.length, 0) + doc.progress.word;
+      return { id: doc.id, title: doc.title, is_completed: false, progress: Math.min(99, Math.floor(100 * wordsBefore / doc.words)), preview_import: true };
+    }),
+  ], [valid, scopedDrafts]);
   const active = valid?.items.find(doc => doc.id === openId);
   const postLibrary = useCallback(() => {
-    frame.current?.contentWindow?.postMessage({ protocol, type: "library", phase, titles }, window.location.origin);
-  }, [phase, titles]);
+    frame.current?.contentWindow?.postMessage({ protocol, type: "library", phase, titles, connected: Boolean(valid) }, window.location.origin);
+  }, [phase, titles, valid]);
 
   useEffect(() => {
     let live = true;
@@ -142,7 +203,7 @@ export default function CinemaPreview() {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
       const data = event.data;
       if (!data || data.protocol !== protocol) return;
-      if (data.type === "ready") { postLibrary(); postWorld(); postShelf(); }
+      if (data.type === "ready") { postLibrary(); postWorld(); postShelf(); postDrafts(); }
       if (data.type === "ebook-open" && typeof data.id === "string") void openEbook(data.id);
       if (data.type === "ebook-cancel") {
         const request = ebookLoading.current;
@@ -151,13 +212,25 @@ export default function CinemaPreview() {
       }
       if (data.type === "world-feed") void loadWorld(false);
       if (data.type === "world-retry") void loadWorld(true);
-      if (data.type === "signin" && phase === "signedout") navigate("/login?returnTo=cinema");
-      if (data.type === "retry" && phase === "error") {
+      if (data.type === "import-cancel") cancelImport();
+      if (data.type === "import-submit" && typeof data.requestId === "string") {
+        const input = data.input;
+        if (input?.mode === "file" && input.file instanceof File ||
+            input?.mode === "url" && typeof input.url === "string" ||
+            input?.mode === "paste" && typeof input.text === "string") {
+          void submitImport(input as CinemaImport, data.requestId);
+        }
+      }
+      if ((data.type === "import-open" || data.type === "open") && typeof data.id === "string" &&
+          scopedDrafts.some(doc => doc.id === data.id)) setDraftOpenId(data.id);
+      if (data.type === "signin" && authPhase === "signedout") navigate("/login?returnTo=cinema");
+      if (data.type === "retry" && authPhase === "error") {
         setLibrary(null);
         setRequest(n => n + 1);
       }
       if (data.type === "signout" && userId && !signingOut) {
         setSigningOut(true);
+        cancelImport(); setDrafts([]); setDraftOpenId(null);
         setLibrary(null);
         setOpenId(null);
         // A preview sign-out must not revoke production sessions on other origins.
@@ -171,13 +244,23 @@ export default function CinemaPreview() {
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [navigate, phase, postLibrary, postWorld, loadWorld, userId, signingOut, valid, postShelf, openEbook]);
+  }, [navigate, phase, authPhase, postLibrary, postWorld, loadWorld, userId, signingOut, valid, postShelf, openEbook, submitImport, cancelImport, scopedDrafts, postDrafts]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000" }}>
-      <iframe ref={frame} onLoad={() => { postLibrary(); postWorld(); postShelf(); }} src={frameSrc} title="KiN-TXT Cinema of Words"
+      <iframe ref={frame} onLoad={() => { postLibrary(); postWorld(); postShelf(); postDrafts(); }} src={frameSrc} title="KiN-TXT Cinema of Words"
         style={{ position: "absolute", inset: 0, border: 0, width: "100%", height: "100%",
-          visibility: active || ebook ? "hidden" : "visible" }} />
+          visibility: active || ebook || draftActive ? "hidden" : "visible" }} />
+      {draftActive && (
+        <div className="fixed inset-0 z-50 bg-background" aria-label="Imported TXT preview reader">
+          <KineticPlayer key={draftActive.id} privatePreview parsedText={draftActive.parsed} isEbook={draftActive.isEbook}
+            initialProgress={draftActive.progress} onProgressChange={updateDraftProgress}
+            onBack={() => {
+              setDraftOpenId(null);
+              frame.current?.contentWindow?.postMessage({ protocol, type: "import-return" }, window.location.origin);
+            }} />
+        </div>
+      )}
       {ebook && (
         <div className="fixed inset-0 z-50 bg-background" aria-label="KiN-TXT ebook reader">
           <KineticPlayer key={ebook.id} parsedText={ebook.parsed} isEbook
