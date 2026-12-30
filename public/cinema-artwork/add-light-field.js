@@ -56,21 +56,15 @@ export function createAddLightField(root, reduced) {
   hg.addColorStop(.31,"rgba(236,238,240,.15)");hg.addColorStop(.57,"rgba(227,231,236,.038)");
   hg.addColorStop(1,"rgba(216,225,238,0)");
   hc.fillStyle=hg;hc.fillRect(0,0,192,192);
+  // Emissive white cores: an LED in a dark room has no painted grey
+  // outline or shaded plastic edge. Depth comes from scale and light spill.
   const globe=document.createElement("canvas");globe.width=globe.height=192;
-  const bc=globe.getContext("2d"),bg=bc.createRadialGradient(77,63,2,96,96,93);
-  bg.addColorStop(0,"#ffffff");bg.addColorStop(.57,"#fffefa");bg.addColorStop(.80,"#f2f3f2");
-  bg.addColorStop(.94,"#d5d8d9");bg.addColorStop(1,"#b5b7b9");
-  bc.fillStyle=bg;bc.beginPath();bc.arc(96,96,92,0,Math.PI*2);bc.fill();
-  const edge=bc.createRadialGradient(96,96,79,96,96,92);
-  edge.addColorStop(0,"rgba(255,255,255,0)");edge.addColorStop(.66,"rgba(255,255,255,.04)");edge.addColorStop(1,"rgba(255,255,255,.3)");
-  bc.fillStyle=edge;bc.beginPath();bc.arc(96,96,92,0,Math.PI*2);bc.fill();
-  const reflection=bc.createRadialGradient(65,51,0,65,51,43);
-  reflection.addColorStop(0,"rgba(255,255,255,.70)");reflection.addColorStop(1,"rgba(255,255,255,0)");
-  bc.fillStyle=reflection;bc.beginPath();bc.arc(65,51,43,0,Math.PI*2);bc.fill();
+  const bc=globe.getContext("2d");
+  bc.fillStyle="#fffefa";bc.beginPath();bc.arc(96,96,92,0,Math.PI*2);bc.fill();
   const bokeh=document.createElement("canvas");bokeh.width=bokeh.height=192;
   const dc=bokeh.getContext("2d"),dg=dc.createRadialGradient(96,96,0,96,96,96);
-  dg.addColorStop(0,"rgba(255,255,253,.96)");dg.addColorStop(.67,"rgba(248,249,247,.93)");
-  dg.addColorStop(.86,"rgba(237,239,239,.71)");dg.addColorStop(1,"rgba(231,232,232,0)");
+  dg.addColorStop(0,"rgba(255,255,250,1)");dg.addColorStop(.92,"rgba(255,255,250,1)");
+  dg.addColorStop(.974,"rgba(255,255,250,.70)");dg.addColorStop(1,"rgba(255,255,250,0)");
   dc.fillStyle=dg;dc.fillRect(0,0,192,192);
 
   // Discrete, short glass-contact sound effects, not a soundtrack. Each
@@ -366,9 +360,11 @@ export function createAddLightField(root, reduced) {
           ctx.fillRect(v.x-r*.115,v.y-r*1.10,r*.23,r*.24);
           ctx.fillStyle="#cdd0cf";ctx.fillRect(v.x-r*.09,v.y-r*1.10,r*.045,r*.20);
         }
-        ctx.globalAlpha=v.coverage*(close?.87:1);ctx.fillStyle="#08090a";
-        ctx.beginPath();ctx.arc(v.x,v.y,r*(close?.84:.964),0,Math.PI*2);ctx.fill();
-        ctx.globalAlpha=Math.min(v.coverage,strength*1.24);
+        // Solid emissive core occludes the bulbs behind it. There must
+        // never be a darker silhouette extending out beyond the white.
+        ctx.globalAlpha=v.coverage;ctx.fillStyle="#fffefa";
+        ctx.beginPath();ctx.arc(v.x,v.y,r*(close?.92:.955),0,Math.PI*2);ctx.fill();
+        ctx.globalAlpha=v.coverage;
         ctx.drawImage(close?bokeh:globe,v.x-r,v.y-r,r*2,r*2);
         // Luminous, not plastic: a small secondary spill across the white
         // surface when the bulb is brushed or struck.
@@ -378,10 +374,6 @@ export function createAddLightField(root, reduced) {
         }
       }
       else {ctx.fillStyle="#f5f5f1";ctx.beginPath();ctx.arc(v.x,v.y,r,0,Math.PI*2);ctx.fill()}
-      if(v.excitation>.02){
-        ctx.strokeStyle="#fffefa";ctx.globalAlpha=v.excitation*.45*opacity;ctx.lineWidth=.9;
-        ctx.beginPath();ctx.arc(v.x,v.y,r*(1.2+(1-v.excitation)*1.8)+3,0,Math.PI*2);ctx.stroke();
-      }
     }
     // Keep typography and the existing import options completely legible.
     const fade=ctx.createLinearGradient(0,fadeStart,0,artBottom+30);
