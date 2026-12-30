@@ -17,6 +17,7 @@ interface CreatorExperienceEditorProps {
   onChange: (value: CreatorExperience) => void;
   disabled?: boolean;
   onBusyChange?: (busy: boolean) => void;
+  previewOnly?: boolean;
 }
 
 const BUILT_IN_TRACKS: { id: CreatorTrack; label: string; description: string }[] = [
@@ -36,6 +37,7 @@ export function CreatorExperienceEditor({
   value,
   onChange,
   disabled = false,
+  previewOnly = false,
   onBusyChange,
 }: CreatorExperienceEditorProps) {
   const experience = withCreatorExperienceDefaults(value);
@@ -69,7 +71,7 @@ export function CreatorExperienceEditor({
 
   const uploadImages = async (files?: FileList | File[]) => {
     const selected = files ? Array.from(files) : [];
-    if (!selected.length || disabled || uploadLock.current) return;
+    if (!selected.length || previewOnly || disabled || uploadLock.current) return;
 
     setError('');
     const remaining = Math.max(0, 12 - experience.images.length);
@@ -134,19 +136,20 @@ export function CreatorExperienceEditor({
 
   const removeImage = async (image: CreatorImageMoment) => {
     onChange({ ...experience, images: experience.images.filter((item) => item.id !== image.id) });
-    if (image.storagePath) {
+    if (!previewOnly && image.storagePath) {
       await supabase.storage.from('creator-media').remove([image.storagePath]).catch(() => undefined);
     }
   };
 
   const setMusicKind = (kind: 'none' | 'kin' | 'upload') => {
+    if (previewOnly && kind === 'upload') return;
     if (kind === 'none') onChange({ ...experience, music: { kind: 'none' } });
     if (kind === 'kin') onChange({ ...experience, music: { kind: 'kin', track: experience.music.track || 'noir' } });
     if (kind === 'upload') onChange({ ...experience, music: { kind: 'upload', rightsConfirmed: false } });
   };
 
   const uploadAudio = async (file?: File) => {
-    if (!file || disabled || uploadLock.current) return;
+    if (!file || previewOnly || disabled || uploadLock.current) return;
     setError('');
     const accepted = ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/wav', 'audio/x-wav'];
     if (!accepted.includes(file.type)) {
@@ -193,6 +196,7 @@ export function CreatorExperienceEditor({
 
   return (
     <fieldset disabled={disabled || uploadingImage || uploadingAudio} className="space-y-5 min-w-0">
+      {previewOnly && <p className="text-xs text-muted-foreground">Preview mode: pace and reading direction are editable; online media uploads are disabled.</p>}
       <section className="rounded-2xl border border-border bg-card/45 overflow-hidden">
         <div className="p-5 border-b border-border/70 flex items-start justify-between gap-4">
           <div>
@@ -210,7 +214,7 @@ export function CreatorExperienceEditor({
               accept="image/jpeg,image/png,image/webp"
               multiple
               className="hidden"
-              disabled={disabled || uploadingAudio || uploadingImage || experience.images.length >= 12}
+              disabled={previewOnly || disabled || uploadingAudio || uploadingImage || experience.images.length >= 12}
               onChange={(e) => {
                 void uploadImages(e.target.files || undefined);
                 e.currentTarget.value = '';
@@ -313,7 +317,7 @@ export function CreatorExperienceEditor({
                   accept="image/jpeg,image/png,image/webp"
                   multiple
                   className="hidden"
-                  disabled={disabled || uploadingAudio || uploadingImage}
+                  disabled={previewOnly || disabled || uploadingAudio || uploadingImage}
                   onChange={(e) => {
                     void uploadImages(e.target.files || undefined);
                     e.currentTarget.value = '';
@@ -341,6 +345,7 @@ export function CreatorExperienceEditor({
             <button
               key={id}
               type="button"
+              disabled={previewOnly && id === 'upload'}
               onClick={() => setMusicKind(id as 'none' | 'kin' | 'upload')}
               className={`h-10 rounded-xl border text-xs font-medium transition-colors ${experience.music.kind === id ? 'bg-foreground text-background border-foreground' : 'border-border hover:bg-secondary'}`}
             >
@@ -374,7 +379,7 @@ export function CreatorExperienceEditor({
                 type="file"
                 accept=".mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav"
                 className="hidden"
-                disabled={disabled || uploadingImage || uploadingAudio}
+                disabled={previewOnly || disabled || uploadingImage || uploadingAudio}
                 onChange={(e) => uploadAudio(e.target.files?.[0])}
               />
             </label>

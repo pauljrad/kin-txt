@@ -9,7 +9,7 @@ export interface CreatorSubmission {
   submitted_at: string; feedback: { notes: string; decision: string; sentAt: string }[];
 }
 const labels: Record<string,string> = {pending:'Under review', approved:'Published', rejected:'Rejected', revision_required:'Resubmission requested', deleted:'Deleted'};
-export function CreatorSubmissions() {
+export function CreatorSubmissions({readOnly = false}: {readOnly?: boolean} = {}) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -18,7 +18,7 @@ export function CreatorSubmissions() {
   const [confirming,setConfirming] = useState<string | null>(null);
   const [deleteError,setDeleteError] = useState('');
   const remove = async (id: string) => {
-    if (deleting) return;
+    if (readOnly || deleting) return;
     setDeleting(id); setDeleteError('');
     try {
       const {data,error} = await supabase.functions.invoke('delete-creator-publication',{body:{submissionId:id}});
@@ -62,14 +62,14 @@ export function CreatorSubmissions() {
         </div>)}
         <p className="whitespace-pre-wrap text-sm leading-7 mt-4">{s.body}</p>
       </details>
-      {s.status==='approved' && (confirming===s.id ? <div role="alertdialog" aria-label="Delete published TXT" aria-describedby={`delete-description-${s.id}`} className="rounded-xl border border-border p-4 space-y-3">
+      {!readOnly && s.status==='approved' && (confirming===s.id ? <div role="alertdialog" aria-label="Delete published TXT" aria-describedby={`delete-description-${s.id}`} className="rounded-xl border border-border p-4 space-y-3">
         <p id={`delete-description-${s.id}`} className="text-sm">Delete “{s.title}” from KiN-Creators? It will no longer be available in the public feed. Your private submission history will remain.</p>
         <div className="flex gap-3">
           <button disabled={!!deleting} onClick={()=>remove(s.id)} className="rounded-lg bg-destructive text-destructive-foreground px-4 py-2 text-sm disabled:opacity-50">{deleting===s.id ? 'Deleting…' : 'Delete published TXT'}</button>
           <button disabled={!!deleting} onClick={()=>setConfirming(null)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button>
         </div>
       </div> : <button onClick={()=>{setConfirming(s.id);setDeleteError('');}} className="rounded-xl border border-border px-4 py-2 text-sm text-destructive">Delete published TXT</button>)}
-      {s.status==='revision_required' && <button className="rounded-xl bg-foreground text-background px-4 py-2 text-sm" onClick={()=>navigate(`/create?revision=${s.id}`)}>Revise & resubmit</button>}
+      {!readOnly && s.status==='revision_required' && <button className="rounded-xl bg-foreground text-background px-4 py-2 text-sm" onClick={()=>navigate(`/create?revision=${s.id}`)}>Revise & resubmit</button>}
     </article>)}
   </section>;
 }

@@ -2,49 +2,55 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
+type Approval = { isCreator: boolean; displayName: string | null };
+export async function getCreatorApproval(userId: string): Promise<Approval> {
+  const { data, error } = await supabase.from('kin_creators' as any)
+    .select('display_name, active').eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  const row = data as { display_name?: string; active?: boolean } | null;
+  return { isCreator: row?.active === true, displayName: row?.active === true ? row.display_name ?? null : null };
+}
+
 export function useCreatorAccess() {
-  const { user } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [isCreator, setIsCreator] = useState(false);
-  const [displayName, setDisplayName] = useState<string | null>(null);
+  const { user, isLoading } = useAuth();
+  const userId = user?.id ?? null;
+  const [state, setState] = useState<Approval & { owner: string | null; loaded: boolean }>({
+    owner: null, loaded: false, isCreator: false, displayName: null,
+  });
 
   useEffect(() => {
-    let cancelled = false;
-
+    let live = true;
+    let sequence = 0;
     const load = async () => {
-      if (!user) {
-        if (!cancelled) {
-          setIsCreator(false);
-          setDisplayName(null);
-          setLoading(false);
-        }
+      const token = ++sequence;
+      if (!userId || isLoading) {
+        if (live) setState({ owner: userId, loaded: !isLoading, isCreator: false, displayName: null });
         return;
       }
-
-      setLoading(true);
-      const { data, error } = await supabase
-        .from('kin_creators' as any)
-        .select('display_name, active')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (cancelled) return;
-
-      if (error) {
-        console.warn('Could not load KiN-Creator access:', error);
-        setIsCreator(false);
-        setDisplayName(null);
-      } else {
-        const row = data as { display_name?: string; active?: boolean } | null;
-        setIsCreator(!!row?.active);
-        setDisplayName(row?.display_name ?? null);
+      try {
+        const result = await getCreatorApproval(userId);
+        if (live && token === sequence) setState({ owner: userId, loaded: true, ...result });
+      } catch {
+        if (live && token === sequence) setState({ owner: userId, loaded: true, isCreator: false, displayName: null });
       }
-      setLoading(false);
     };
+    void load();
+    // A formerly approved creator must not retain access indefinitely if
+    // revoked. Refresh on return to the tab and while it remains open.
+    const visible = () => { if (!document.hidden) void load(); };
+    const timer = window.setInterval(visible, 60_000);
+    window.addEventListener('focus', visible);
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', visible);
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, [userId, isLoading]);
 
-    load();
-    return () => { cancelled = true; };
-  }, [user]);
-
-  return { isCreator, displayName, loading };
+  // Fail closed on account changes, even before React's next effect runs.
+  const matches = state.owner === userId && state.loaded && !isLoading;
+  const isCreator = Boolean(userId && matches && state.isCreator);
+  return { isCreator, displayName: isCreator ? state.displayName : null, loading: !matches };
 }

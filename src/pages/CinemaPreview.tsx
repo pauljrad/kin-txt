@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useCreatorAccess, getCreatorApproval } from "@/hooks/useCreatorAccess";
 import { getVerifiedPreviewDocuments, type SavedDocument } from "@/lib/documentDatabase";
 import { AVAILABLE_EBOOKS } from "@/components/EbookLibrary";
 import { type ParsedText, parseFile } from "@/lib/textParser";
@@ -50,6 +51,7 @@ type LibraryState = { owner: string; phase: "ready" | "error"; items: SavedDocum
 
 export default function CinemaPreview() {
   const { user, isLoading } = useAuth();
+  const creatorAccess = useCreatorAccess();
   const userId = user?.id ?? null;
   const navigate = useNavigate();
   const frame = useRef<HTMLIFrameElement>(null);
@@ -168,6 +170,13 @@ export default function CinemaPreview() {
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const creatorApproved = Boolean(userId && !isLoading && !signingOut && !creatorAccess.loading && creatorAccess.isCreator);
+  const approvedNow = useRef(creatorApproved); approvedNow.current = creatorApproved;
+  const postCreator = useCallback(() => {
+    frame.current?.contentWindow?.postMessage({ protocol, type: "creator-access", approved: creatorApproved,
+      open: creatorApproved && new URLSearchParams(location.search).get("tab") === "creator" }, window.location.origin);
+  }, [creatorApproved]);
+  useEffect(postCreator, [postCreator]);
   const valid = userId && !isLoading && !signingOut && library?.owner === userId ? library : null;
   const authPhase = signingOut ? "signedout" : isLoading ? "loading" : !userId ? "signedout" : valid?.phase ?? "loading";
   const phase = scopedDrafts.length && !signingOut ? "ready" : authPhase;
@@ -203,7 +212,20 @@ export default function CinemaPreview() {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
       const data = event.data;
       if (!data || data.protocol !== protocol) return;
-      if (data.type === "ready") { postLibrary(); postWorld(); postShelf(); postDrafts(); }
+      if (data.type === "ready") { postLibrary(); postWorld(); postShelf(); postDrafts(); postCreator(); }
+      // Only the verified signed-in account can request entry. Re-check the
+      // current active row at the point of navigation, not a client flag.
+      if (data.type === "creator-open" && creatorApproved && userId && (data.id === "new" || data.id === "submissions")) {
+        const owner = userId, action = data.id;
+        void getCreatorApproval(owner).then(result => {
+          if (currentOwner.current !== owner || !approvedNow.current) return;
+          if (!result.isCreator) {
+            frame.current?.contentWindow?.postMessage({ protocol, type: "creator-access", approved: false }, window.location.origin);
+            return;
+          }
+          navigate(action === "submissions" ? "/create?cinema=1&tab=submissions" : "/create?cinema=1");
+        }).catch(() => frame.current?.contentWindow?.postMessage({ protocol, type: "creator-access", approved: false }, window.location.origin));
+      }
       if (data.type === "ebook-open" && typeof data.id === "string") void openEbook(data.id);
       if (data.type === "ebook-cancel") {
         const request = ebookLoading.current;
@@ -229,6 +251,8 @@ export default function CinemaPreview() {
         setRequest(n => n + 1);
       }
       if (data.type === "signout" && userId && !signingOut) {
+        approvedNow.current = false;
+        frame.current?.contentWindow?.postMessage({ protocol, type: "creator-access", approved: false }, window.location.origin);
         setSigningOut(true);
         cancelImport(); setDrafts([]); setDraftOpenId(null);
         setLibrary(null);
@@ -244,11 +268,11 @@ export default function CinemaPreview() {
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [navigate, phase, authPhase, postLibrary, postWorld, loadWorld, userId, signingOut, valid, postShelf, openEbook, submitImport, cancelImport, scopedDrafts, postDrafts]);
+  }, [navigate, phase, authPhase, postLibrary, postWorld, loadWorld, userId, signingOut, valid, postShelf, openEbook, submitImport, cancelImport, scopedDrafts, postDrafts, creatorApproved, postCreator]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000" }}>
-      <iframe ref={frame} onLoad={() => { postLibrary(); postWorld(); postShelf(); postDrafts(); }} src={frameSrc} title="KiN-TXT Cinema of Words"
+      <iframe ref={frame} onLoad={() => { postLibrary(); postWorld(); postShelf(); postDrafts(); postCreator(); }} src={frameSrc} title="KiN-TXT Cinema of Words"
         style={{ position: "absolute", inset: 0, border: 0, width: "100%", height: "100%",
           visibility: active || ebook || draftActive ? "hidden" : "visible" }} />
       {draftActive && (

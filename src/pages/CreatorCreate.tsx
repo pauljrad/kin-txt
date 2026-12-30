@@ -19,6 +19,8 @@ const FIELD = 'w-full rounded-xl border border-border bg-card/60 px-4 py-3 text-
 export default function CreatorCreate() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const cinemaPreview = params.get('cinema') === '1';
+  const setCreatorParams = (next: Record<string, string>) => setParams(cinemaPreview ? { ...next, cinema: '1' } : next);
   const revisionId = params.get('revision');
   const submissionsTab = params.get('tab') === 'submissions';
   const { isCreator, displayName, loading } = useCreatorAccess();
@@ -37,10 +39,10 @@ export default function CreatorCreate() {
   const [preview, setPreview] = useState<{ parsed: ReturnType<typeof parseCreatorMarkup>; experience: CreatorExperience } | null>(null);
 
   const userId = user?.id;
-  const draftKey = userId ? `kin-creator-draft-v1:${userId}${revisionId ? ':' + revisionId : ''}` : null;
+  const draftKey = userId ? `${cinemaPreview ? "kin-cinema-creator-draft-v1" : "kin-creator-draft-v1"}:${userId}${revisionId ? ':' + revisionId : ''}` : null;
 
   useEffect(() => {
-    if (!userId || !draftKey) return;
+    if (!userId || !draftKey || loading || !isCreator) return;
     let cancelled = false;
     setDraftOwner(null);
     setStatus('idle');
@@ -77,7 +79,7 @@ export default function CreatorCreate() {
     };
     void restore();
     return () => { cancelled = true; };
-  }, [userId, draftKey, revisionId]);
+  }, [userId, draftKey, revisionId, loading, isCreator]);
 
   useEffect(() => {
     if (!draftKey || draftOwner !== draftKey || status === 'sent') return;
@@ -137,6 +139,7 @@ export default function CreatorCreate() {
   };
 
   const submit = async () => {
+    if (cinemaPreview || !isCreator || loading) return;
     const body = richHtmlToCreatorMarkup(editorHtml);
     setMessage('');
 
@@ -209,10 +212,11 @@ export default function CreatorCreate() {
     }
   };
 
-  if (preview) {
+  if (preview && isCreator && !loading) {
     return (
       <div className="fixed inset-0 z-50 bg-background">
         <KineticPlayer
+          privatePreview={cinemaPreview}
           parsedText={preview.parsed.parsedText}
           emphasisWords={preview.parsed.emphasisWords}
           whisperedWords={preview.parsed.whisperedWords}
@@ -227,7 +231,7 @@ export default function CreatorCreate() {
     <div className="min-h-[100svh] bg-background text-foreground px-5 pb-16 pt-[calc(5.5rem+env(safe-area-inset-top,0px))]">
       <ThemeToggle />
       <button
-        onClick={() => navigate('/home')}
+        onClick={() => navigate(cinemaPreview ? '/cinema?tab=creator' : '/home')}
         className="absolute left-4 top-[calc(1rem+env(safe-area-inset-top,0px))] z-40 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="w-4 h-4" /> Back
@@ -235,16 +239,17 @@ export default function CreatorCreate() {
 
       <main className="max-w-2xl mx-auto">
         <p className="text-xs uppercase tracking-[0.24em] text-muted-foreground mb-2">KiN-Creator</p>
-        <div className="flex justify-between items-center"><h1 className="font-display text-4xl tracking-wide mb-2">{submissionsTab ? 'My submissions' : revisionId ? 'Revise your TXT' : 'Create a TXT'}</h1><Notifications /></div>
+        <div className="flex justify-between items-center"><h1 className="font-display text-4xl tracking-wide mb-2">{submissionsTab ? 'My submissions' : revisionId ? 'Revise your TXT' : 'Create a TXT'}</h1>{!cinemaPreview && <Notifications />}</div>
         <p className="text-sm text-muted-foreground leading-relaxed mb-8">
           {displayName ? `${displayName}, ` : ''}write it, then direct how it is experienced — emphasis, pace, rhythm, images and sound.
         </p>
 
-        {user && <nav aria-label="Creator pages" className="flex gap-2 mb-6">
-          <button aria-current={!submissionsTab ? 'page' : undefined} onClick={() => { setParams({}); setStatus('idle'); }} className={`rounded-xl px-4 py-2 text-sm ${!submissionsTab ? 'bg-foreground text-background' : 'border border-border'}`}>Create a TXT</button>
-          <button aria-current={submissionsTab ? 'page' : undefined} onClick={() => setParams({tab:'submissions'})} className={`rounded-xl px-4 py-2 text-sm ${submissionsTab ? 'bg-foreground text-background' : 'border border-border'}`}>My submissions</button>
+        {user && isCreator && !loading && <nav aria-label="Creator pages" className="flex gap-2 mb-6">
+          <button aria-current={!submissionsTab ? 'page' : undefined} onClick={() => { setCreatorParams({}); setStatus('idle'); }} className={`rounded-xl px-4 py-2 text-sm ${!submissionsTab ? 'bg-foreground text-background' : 'border border-border'}`}>Create a TXT</button>
+          <button aria-current={submissionsTab ? 'page' : undefined} onClick={() => setCreatorParams({tab:'submissions'})} className={`rounded-xl px-4 py-2 text-sm ${submissionsTab ? 'bg-foreground text-background' : 'border border-border'}`}>My submissions</button>
         </nav>}
-        {user && submissionsTab ? <CreatorSubmissions /> : loading || (user && draftOwner !== draftKey && !draftError) ? (
+        {cinemaPreview && <p className="text-xs text-muted-foreground mb-4">Cinema prototype · Drafts stay on this device. Publishing, media uploads and deletion are disabled.</p>}
+        {loading ? (
           <div className="flex items-center justify-center py-20 text-muted-foreground gap-2">
             <Loader2 className="w-5 h-5 animate-spin" /> Checking Creator access…
           </div>
@@ -252,12 +257,14 @@ export default function CreatorCreate() {
           <div className="rounded-2xl border border-border bg-card/60 p-6">
             <p className="text-sm">This page is only available to approved KiN-Creators.</p>
           </div>
+        ) : user && submissionsTab ? <CreatorSubmissions readOnly={cinemaPreview} /> : user && draftOwner !== draftKey && !draftError ? (
+          <div className="flex items-center justify-center py-20 text-muted-foreground gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Opening your draft…</div>
         ) : status === 'sent' ? (
           <div className="rounded-2xl border border-border bg-card/60 p-7 text-center">
             <CheckCircle2 className="w-8 h-8 mx-auto mb-3" />
             <h2 className="font-display text-2xl mb-2">TXT submitted</h2>
             <p className="text-sm text-muted-foreground leading-relaxed mb-6">{message}</p>
-            <button onClick={() => { setParams({}); setStatus('idle'); setMessage(''); }} className="px-5 py-2.5 rounded-xl bg-foreground text-background font-medium">
+            <button onClick={() => { setCreatorParams({}); setStatus('idle'); setMessage(''); }} className="px-5 py-2.5 rounded-xl bg-foreground text-background font-medium">
               Create another
             </button>
           </div>
@@ -315,6 +322,7 @@ export default function CreatorCreate() {
 
             {user && (
               <CreatorExperienceEditor
+                previewOnly={cinemaPreview}
                 userId={user.id}
                 paragraphs={draftParagraphs}
                 value={experience}
@@ -333,20 +341,20 @@ export default function CreatorCreate() {
               >
                 <Play className="w-4 h-4" /> Preview TXT
               </button>
-              <button
+              {!cinemaPreview && <button
                 onClick={submit}
               disabled={status === 'submitting' || loadingFile || uploadingMedia || draftOwner !== draftKey}
               className="w-full h-12 rounded-xl bg-foreground text-background font-display tracking-widest uppercase text-sm disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {status === 'submitting' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               {status === 'submitting' ? 'Submitting…' : uploadingMedia ? 'Uploading media…' : 'Submit for approval'}
-              </button>
+              </button>}
             </div>
 
             {message && <p className="text-sm text-destructive">{message}</p>}
 
             <p className="text-[11px] text-muted-foreground text-center leading-relaxed">
-              Submitting does not publish immediately. KiN-TXT reviews the TXT first; approved pieces appear in the KiN-Creators section of the Journal.
+              {cinemaPreview ? "Preview only. Nothing is sent for publication." : "Submitting does not publish immediately. KiN-TXT reviews the TXT first; approved pieces appear in the KiN-Creators section of the Journal."}
             </p>
           </div>
         )}
