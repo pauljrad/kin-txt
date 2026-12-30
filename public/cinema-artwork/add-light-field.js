@@ -74,13 +74,13 @@ export function createAddLightField(root, reduced) {
       }
     }catch{}
   }
-  function sound(hit,power,now){
+  function sound(hit,power,now,volume=1){
     if(!entered||!audio||audio.state!=="running"||voices>=9||now-lastSound<70||now-hit.lamp.hit<420)return false;
     try{
       const t=audio.currentTime, lamp=hit.lamp;
       lastSound=now;lamp.hit=now;voices++;
       const out=audio.createGain();
-      const level=(.035+.071*power)*clamp(1.5/hit.z,.20,1);
+      const level=(.035+.071*power)*clamp(1.5/hit.z,.20,1)*volume;
       out.gain.setValueAtTime(1,t);
       let pan=audio.createStereoPanner?.();
       if(pan){pan.pan.value=clamp((hit.x/Math.max(1,root.clientWidth)*2-1)*.9,-.9,.9);out.connect(pan);pan.connect(bus)}
@@ -113,22 +113,23 @@ export function createAddLightField(root, reduced) {
     ripples.push({x,y,at:now,power,lastRadius:0});
     if(ripples.length>5)ripples.shift();
   }
-  function nearest(x,y,t,allowDistance=125){
+  function nearest(x,y,t,allowDistance=125,volume=1){
     let best=null, score=Infinity;
     for(const hit of hitFrame){
       const d=Math.hypot(hit.x-x,hit.y-y);
       const measure=d/(1+Math.min(3,hit.r*.095));
       if(d<=allowDistance+hit.r&&measure<score){best=hit;score=measure}
     }
-    if(best){best.lamp.excited=t;sound(best,1,t)}
+    if(best){best.lamp.excited=t;return sound(best,1,t,volume)}
+    return false
   }
   function begin(e){
     if(!validTarget(e)||gesture||!e.isPrimary||e.button!==0)return false;
     unlock();
     const t=performance.now();
-    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,started:t,lastX:e.clientX,lastY:e.clientY,travel:0};
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,started:t,lastX:e.clientX,lastY:e.clientY,travel:0,lastDragAt:t,lastDragTravel:0,directPlayed:false};
     point.x=e.clientX;point.y=e.clientY;point.energy=1;point.last=t;
-    queueStrike={x:e.clientX,y:e.clientY};
+    queueStrike={x:e.clientX,y:e.clientY,kind:"tap",gesture};
     wave(e.clientX,e.clientY,t,1);
     lastHold=t;
     try{root.setPointerCapture(e.pointerId)}catch{}
@@ -146,7 +147,13 @@ export function createAddLightField(root, reduced) {
       target.pitch=clamp(target.pitch+dy/h*.45,-.11,.36);
       target.z=clamp(target.z+dy/h*.52,-.43,.24);
     }
-    queueStrike={x:e.clientX,y:e.clientY};
+    // Sweeping the forest is an optical interaction, not a row of piano keys.
+    // At most one very soft contact every 650 ms, and only after genuine travel.
+    // A stationary hold has no repeated sound and releasing a drag is silent.
+    if(gesture.travel>=22&&t-gesture.lastDragAt>=650&&gesture.travel-gesture.lastDragTravel>=36){
+      gesture.lastDragAt=t;gesture.lastDragTravel=gesture.travel;
+      queueStrike={x:e.clientX,y:e.clientY,kind:"drag",gesture};
+    }
     if(t-lastHold>300){wave(e.clientX,e.clientY,t,.7);lastHold=t}
     return true;
   }
@@ -154,8 +161,14 @@ export function createAddLightField(root, reduced) {
     if(!gesture||gesture.id!==e.pointerId)return false;
     if(!cancelled){
       unlock(); // touch-up is the activation event in some Safari versions
-      const t=performance.now();queueStrike={x:e.clientX,y:e.clientY};
-      if(gesture.travel>12)wave(e.clientX,e.clientY,t,.68);
+      const t=performance.now();
+      if(gesture.travel<=12&&!gesture.directPlayed)queueStrike={x:e.clientX,y:e.clientY,kind:"tap",gesture};
+      else {
+        if(queueStrike?.gesture===gesture)queueStrike=null;
+        if(gesture.travel>12)wave(e.clientX,e.clientY,t,.68);
+      }
+    }else if(queueStrike?.gesture===gesture){
+      queueStrike=null;
     }
     gesture=null;point.last=performance.now();
     try{if(root.hasPointerCapture(e.pointerId))root.releasePointerCapture(e.pointerId)}catch{}
@@ -166,6 +179,7 @@ export function createAddLightField(root, reduced) {
   function enter(){
     started=performance.now();lastFrame=0;entered=true;point.energy=0;ripples.length=0;queueStrike=null;gesture=null;
     Object.assign(camera,{x:0,z:.05,pitch:.13,yaw:0});Object.assign(target,camera);
+    for(const strand of strands){strand.swayX=0;strand.swayZ=0;strand.vx=0;strand.vz=0;}
   }
   function leave(){
     entered=false;gesture=null;point.energy=0;ripples.length=0;queueStrike=null;working=false;selection="";
@@ -175,7 +189,7 @@ export function createAddLightField(root, reduced) {
     if(value&&entered){
       unlock();const w=root.clientWidth,h=root.clientHeight;
       const x=value==="file"?w*.22:value==="url"?w*.5:w*.78;
-      queueStrike={x,y:h*.31};wave(x,h*.31,performance.now(),.82);
+      queueStrike={x,y:h*.31,kind:"select"};wave(x,h*.31,performance.now(),.82);
     }
   }
   const status=phase=>{working=phase==="loading";if(phase==="ready"){completeAt=performance.now();if(entered)wave(root.clientWidth*.5,root.clientHeight*.33,completeAt,.95)}};
@@ -184,9 +198,10 @@ export function createAddLightField(root, reduced) {
     const elapsed=reduced?2400:now-started;
     const ease=1-Math.exp(-dt*8);
     for(const key of ["x","z","pitch","yaw"])camera[key]=mix(camera[key],target[key],ease);
-    const entrance=smooth(elapsed/1700);
-    const cz=camera.z-1.18*(1-entrance), cy=.08;
-    const yaw=camera.yaw+.19*(1-entrance), pitch=camera.pitch+.10*(1-entrance);
+    // The viewpoint remains completely still throughout entry. The lamps
+    // physically lower from their fixed ceiling anchors on extending cords.
+    const cz=camera.z, cy=.08;
+    const yaw=camera.yaw, pitch=camera.pitch;
     const sy=Math.sin(yaw),cY=Math.cos(yaw),sp=Math.sin(pitch),cP=Math.cos(pitch);
     const focal=width*.87, cx=width*.51, center=height*.385;
     const artBottom=Math.min(height*.69,height-150), fadeStart=height*.48;
@@ -199,14 +214,17 @@ export function createAddLightField(root, reduced) {
     };
     if(active&&entered&&gesture&&now-lastHold>460){
       lastHold=now;wave(point.x,point.y,now,.65);
-      queueStrike={x:point.x,y:point.y};
     }
     const frame=[], cables=[];
     const touchStrength=reduced?0:point.energy;
     for(const strand of strands){
+      // Slightly stagger the hanging cables; all descend on the vertical
+      // axis. No camera push, rotation or separate travelling ignition.
+      const delay=seed(strand.id*101+3)*270;
+      const deploy=smooth((elapsed-delay)/1740);
       const top=proj(strand.x,strand.top,strand.z);
-      const mid=proj(strand.x,strand.top-strand.length*.66,strand.z);
-      const bottom=proj(strand.x+strand.swayX,strand.top-strand.length,strand.z+strand.swayZ);
+      const mid=proj(strand.x+strand.swayX*.66*deploy,strand.top-strand.length*.66*deploy,strand.z+strand.swayZ*.66*deploy);
+      const bottom=proj(strand.x+strand.swayX*deploy,strand.top-strand.length*deploy,strand.z+strand.swayZ*deploy);
       const local=mid?touchStrength*Math.exp(-((mid.x-point.x)**2+(mid.y-point.y)**2)/(width*width*.055)):0;
       const push=(point.x-(mid?.x??point.x))/(width*.45);
       const goalX=gesture?clamp(-push,-1,1)*local*.22:0;
@@ -215,16 +233,15 @@ export function createAddLightField(root, reduced) {
       strand.vx=(strand.vx+(goalX-strand.swayX)*accel*dt)*damping;
       strand.vz=(strand.vz+(goalZ-strand.swayZ)*accel*dt)*damping;
       strand.swayX+=strand.vx*dt;strand.swayZ+=strand.vz*dt;
-      const delay=40+Math.max(0,6.8-strand.z)*105;
       if(top&&bottom&&Math.min(top.x,bottom.x)<width+35&&Math.max(top.x,bottom.x)>-35&&bottom.y>0)
         cables.push({top,bottom,mid,delay,depth:bottom.z});
       for(const lamp of strand.lamps){
         const hang=clamp((strand.top-lamp.y)/strand.length);
-        const light=proj(strand.x+strand.swayX*hang,lamp.y,strand.z+strand.swayZ*hang);
+        const light=proj(strand.x+strand.swayX*hang*deploy,strand.top-(strand.top-lamp.y)*deploy,strand.z+strand.swayZ*hang*deploy);
         if(!light)continue;
         const r=clamp(lamp.radius*light.scale,.55,width*.105);
         if(light.x+r*2 < -20||light.x-r*2>width+20||light.y+r<0||light.y-r>artBottom+60)continue;
-        const ignite=smooth((elapsed-delay-hang*220)/460);
+        const ignite=smooth((elapsed-delay)/100);
         const tail=1-smooth((light.y-fadeStart)/(artBottom-fadeStart+25));
         if(ignite*tail<.025)continue;
         const idle=(Math.sin(now/2170+lamp.phase)+1)*.5;
@@ -248,13 +265,13 @@ export function createAddLightField(root, reduced) {
     }
     frame.sort((a,b)=>b.z-a.z);cables.sort((a,b)=>b.depth-a.depth);
     hitFrame=frame.filter(v=>v.strength>.12&&v.y>45&&v.y<artBottom);
-    if(active&&entered&&queueStrike){nearest(queueStrike.x,queueStrike.y,now,Math.max(35,width*.19));queueStrike=null}
-    // A moving ripple may ring a previously unstruck light. Never ring more
-    // than a few per second; close lamps are individually distinguishable.
-    if(active&&entered&&gesture&&now-lastSound>110){
-      let candidate=null;
-      for(const hit of hitFrame){if(hit.contact>.65&&now-hit.lamp.hit>750&&(!candidate||hit.contact>candidate.contact))candidate=hit}
-      if(candidate){candidate.lamp.excited=now;sound(candidate,.59,now)}
+    if(active&&entered&&queueStrike){
+      const strike=queueStrike;queueStrike=null;
+      const drag=strike.kind==="drag", select=strike.kind==="select";
+      // Direct taps retain their original resonant glass tone. A drag has
+      // 18% of its amplitude and can only hit a bulb very close to the finger.
+      const played=nearest(strike.x,strike.y,now,drag?11:Math.max(35,width*.19),drag?.18:select?.52:1);
+      if(played&&strike.kind==="tap"&&strike.gesture)strike.gesture.directPlayed=true;
     }
     ctx.save();ctx.beginPath();ctx.rect(0,0,width,height);ctx.clip();
     for(const cable of cables){
