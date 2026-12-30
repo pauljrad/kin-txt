@@ -1,105 +1,96 @@
-// Chapter VI: a ruled, folded field of ink. Fine, parallel lines flow through
-// a single geometric surface, like a title sequence printed in two inks.
-// The artwork uses the same black/white line vocabulary as Read and World.
+// CREATE / an instrument of composition.
+// A procession of fine rectangular film gates is wound into a three-dimensional
+// optical aperture. Nothing is filled: the image is made entirely from ink lines.
 export function createCreatorPress(root,reduced){
-  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
-  const ease=v=>{const t=clamp(v);return t*t*(3-2*t)};
-  const mix=(a,b,t)=>a+(b-a)*t;
-  let entered=false,start=0,last=0,gesture=null,impact=-1e9,impactY=.5;
-  const camera={yaw:.09,pitch:-.10,curl:0},target={...camera};
-  const velocity={yaw:0,pitch:0,curl:0};
+  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+  const ease=x=>{const t=clamp(x);return t*t*(3-2*t)};
+  let entered=false,start=0,last=0,gesture=null,strike=-1e9;
+  const base={yaw:-.10,pitch:.06,wind:2.19,depth:.0,bank:-.04};
+  const state={...base},target={...base},vel={yaw:0,pitch:0,wind:0,depth:0,bank:0};
+  function reset(){Object.assign(state,base);Object.assign(target,base);for(const key in vel)vel[key]=0;}
+  function enter(){entered=true;start=performance.now();last=0;gesture=null;strike=-1e9;reset();}
+  function leave(){entered=false;gesture=null;}
   const valid=e=>entered&&e.isPrimary&&e.button===0&&e.clientX>22&&e.clientX<root.clientWidth-22&&
     e.clientY>48&&e.clientY<root.clientHeight*.58&&!e.target.closest?.(".brand,.edge,.panel,.scene button,#creator-controls");
-  function enter(){
-    entered=true;start=performance.now();last=0;gesture=null;impact=-1e9;
-    Object.assign(camera,{yaw:.09,pitch:-.10,curl:0});Object.assign(target,camera);
-    for(const key in velocity)velocity[key]=0;
-  }
-  function leave(){entered=false;gesture=null;target.curl=0;}
   function begin(e){
     if(!valid(e)||gesture)return false;
-    gesture={id:e.pointerId,x:e.clientX,y:e.clientY};impact=performance.now();impactY=clamp((e.clientY/root.clientHeight-.09)/.46);target.curl=.18;
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0};strike=performance.now();
     try{root.setPointerCapture(e.pointerId)}catch{}return true;
   }
   function move(e){
     if(!gesture||e.pointerId!==gesture.id)return false;
+    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+    gesture.moved+=Math.hypot(dx,dy);
     if(!reduced){
-      const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
-      target.yaw=clamp(target.yaw+dx/root.clientWidth*1.5,-.9,.9);
-      target.pitch=clamp(target.pitch+dy/root.clientHeight*.8,-.44,.38);
-      target.curl=clamp(target.curl+dy/root.clientHeight*1.2,-.40,.40);
-      impactY=clamp((e.clientY/root.clientHeight-.09)/.46);impact=performance.now();
+      const w=Math.max(root.clientWidth,1),h=Math.max(root.clientHeight,1);
+      // Moving sideways winds the successive film gates against one another;
+      // moving up/down changes depth through the optical passage.
+      target.wind=clamp(target.wind+dx/w*4.4,.25,4.2);
+      target.yaw=clamp(target.yaw+dx/w*.8,-.65,.55);
+      target.depth=clamp(target.depth+dy/h*1.6,-.28,.60);
+      target.pitch=clamp(target.pitch-dy/h*.78,-.4,.42);
+      target.bank=clamp(target.bank+dx/w*.26,-.32,.27);
     }
     gesture.x=e.clientX;gesture.y=e.clientY;return true;
   }
-  function end(e){if(!gesture||e.pointerId!==gesture.id)return false;gesture=null;target.curl=0;try{if(root.hasPointerCapture(e.pointerId))root.releasePointerCapture(e.pointerId)}catch{}return true;}
-
+  function end(e){
+    if(!gesture||gesture.id!==e.pointerId)return false;
+    if(gesture.moved<8){strike=performance.now();if(!reduced)target.wind=target.wind>2.55?1.75:target.wind+.42;}
+    gesture=null;try{if(root.hasPointerCapture(e.pointerId))root.releasePointerCapture(e.pointerId)}catch{}return true;
+  }
   function draw(ctx,w,h,alpha){
-    const now=performance.now(),dt=clamp(last?(now-last)/1000:1/60,.008,.075);last=now;
-    const elapsed=reduced?2600:now-start;
-    for(const key of ["yaw","pitch","curl"]){
-      // Critically-damped, frame-rate-independent movement.
-      const omega=10, x=camera[key]-target[key], b=velocity[key]+omega*x, decay=Math.exp(-omega*dt);
-      camera[key]=target[key]+(x+b*dt)*decay;
-      velocity[key]=(velocity[key]-omega*b*dt)*decay;
+    const now=performance.now(),elapsed=reduced?2600:now-start,dt=clamp(last?(now-last)/1000:1/60,.008,.075);last=now;
+    for(const key of Object.keys(state)){
+      const omega=10.5,x=state[key]-target[key],b=vel[key]+omega*x,d=Math.exp(-omega*dt);
+      state[key]=target[key]+(x+b*dt)*d;vel[key]=(vel[key]-omega*b*dt)*d;
     }
-    const scale=Math.min(w*.385,h*.22), cx=w*.59,cy=h*.335;
-    const yaw=camera.yaw,pitch=camera.pitch;
-    const cY=Math.cos(yaw),sY=Math.sin(yaw),cP=Math.cos(pitch),sP=Math.sin(pitch);
+    const cx=w*.575,cy=h*.326,scale=Math.min(w*.355,h*.205);
+    const yaw=state.yaw,pitch=state.pitch,cyaw=Math.cos(yaw),syaw=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     function project(x,y,z){
-      const tx=x*cY-z*sY,tz=x*sY+z*cY,ty=y*cP-tz*sP,depth=y*sP+tz*cP;
-      const inv=1/(1+depth*.14);
-      return {x:cx+scale*tx*inv,y:cy+scale*ty*inv,z:depth};
+      const ax=x*cyaw-z*syaw,az=x*syaw+z*cyaw;
+      const ay=y*cp-az*sp,depth=y*sp+az*cp;
+      const k=1/(1+Math.max(-.6,depth)*.55);
+      return {x:cx+scale*ax*k,y:cy+scale*ay*k,depth};
     }
-    const lines=[];
-    const n=72;
-    for(let i=0;i<n;i++){
-      const t=i/(n-1),v=t*2-1;
-      const delay=Math.abs(t-.5)*335+(i%3)*32;
-      let open=ease((elapsed-delay)/1280);
-      if(open<.001)continue;
-      const age=now-impact;
-      const ripple=reduced||age>1400?0:Math.exp(-Math.pow((Math.abs(t-impactY)-age*.00048)/.135,2))*(1-age/1400);
-      // Two angular planes share a spine. A full rotation is expressed
-      // entirely by the direction and spacing of the parallel ruled lines.
-      // An offset central crease makes the silhouette asymmetrical like a
-      // mid-century print, rather than drawing a literal letter or object.
-      const theta=-.76+t*Math.PI*1.03+camera.curl*v*.9+(1-open)*1.10*(v<0?-1:1)+ripple*.16;
-      const center=.17*Math.sin((t-.15)*Math.PI*2);
-      const length=(.97-.085*Math.cos(t*Math.PI*2))*open;
-      const y=v*1.16;
-      const left=[],right=[];
-      for(let j=0;j<=14;j++){
-        const u=j/14;
-        // Two line segments meet at a precise folded crease; small
-        // curvature only supplies perspective, not a thick extruded block.
-        const l=-u*length, r=u*length*.92;
-        const angleL=theta-.29*Math.sin(Math.PI*t);
-        const angleR=theta+.24*Math.sin(Math.PI*t);
-        left.push(project(center+l*Math.cos(angleL),y+.07*l*Math.sin(theta),l*Math.sin(angleL)));
-        right.push(project(center+r*Math.cos(angleR),y+.07*r*Math.sin(theta),r*Math.sin(angleR)));
-      }
-      const a=[...left.reverse(),...right.slice(1)];
-      const depth=a.reduce((total,p)=>total+p.z,0)/a.length;
-      lines.push({t,points:a,depth,open,ripple});
+    const gates=[];
+    const count=61;
+    for(let i=0;i<count;i++){
+      const t=i/(count-1);
+      // The far gate traces first, then the linework closes towards the eye.
+      const delay=(1-t)*420+i%4*17;
+      const grow=ease((elapsed-delay)/1050);if(grow<=.001)continue;
+      const turn=ease((elapsed-delay-45)/1420);
+      const age=now-strike;
+      const pulse=!reduced&&age>=0&&age<1400?Math.exp(-Math.pow((t-age/1400)/.11,2))*(1-age/1400):0;
+      const angle=state.bank+state.wind*t+(1-turn)*(1-t)*1.15;
+      const c=Math.cos(angle),s=Math.sin(angle);
+      // A close gate is portrait; farther gates tuck towards a subtle,
+      // off-centre vanishing point. The curved path and twisting plane make
+      // the aperture spatial rather than a flat concentric-square graphic.
+      const x0=.33*Math.sin(t*Math.PI*.91)-.30*t;
+      const y0=-.18*t+.12*Math.sin(t*Math.PI*2);
+      const z0=t*(2.56+state.depth*.85)+state.depth*.5;
+      const sx=(1.035+.015*Math.sin(t*Math.PI))*grow;
+      const sy=1.23*grow;
+      const corners=[[-sx,-sy],[sx,-sy],[sx,sy],[-sx,sy]];
+      const points=corners.map(([x,y])=>project(x0+x*c-y*s,y0+x*s+y*c,z0));
+      gates.push({points,t,grow,pulse,depth:points.reduce((sum,p)=>sum+p.depth,0)/4});
     }
-    lines.sort((a,b)=>b.depth-a.depth);
-    ctx.save(); ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
-    ctx.lineCap="butt";ctx.lineJoin="round";
-    for(const line of lines){
-      const brightness=clamp(.66+line.ripple*.27+(1-line.depth)*.075,.38,.96);
-      ctx.globalAlpha=alpha*brightness*line.open;
-      ctx.strokeStyle="#f1f0ea";ctx.lineWidth=clamp(w/420, .72, 1.45);
-      ctx.beginPath();line.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
-    }
-    // One fine contour on each edge makes the fold legible without filling
-    // in the field. The empty space is the art.
-    if(elapsed>1150){
-      const order=[...lines].sort((a,b)=>a.t-b.t);
-      for(const edge of [0,-1]){
-        ctx.globalAlpha=alpha*.38*ease((elapsed-1150)/500);ctx.lineWidth=.75;ctx.strokeStyle="#efeee7";ctx.beginPath();
-        order.forEach((line,i)=>{const p=line.points.at(edge);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y)});ctx.stroke();
-      }
+    gates.sort((a,b)=>b.depth-a.depth);
+    ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();ctx.lineJoin="miter";ctx.lineCap="butt";
+    // Fine square corners are the signature. Three white guide frames
+    // punctuate the field like registration marks on a vintage film poster.
+    for(const g of gates){
+      const guide=Math.abs(g.t-.02)<.014||Math.abs(g.t-.30)<.014||Math.abs(g.t-.66)<.014;
+      const ink=clamp(.51+(1-g.t)*.27+g.pulse*.26+(guide?.14:0),.32,.97);
+      ctx.globalAlpha=alpha*g.grow*ink;ctx.strokeStyle="#f0efe9";ctx.lineWidth=(guide?1.18:.77)*clamp(w/390,.8,1.55);
+      const p=g.points;
+      // A deliberate cut in the fourth side is a compositional register,
+      // not an irregular shape. All cuts remain in the same local position.
+      const gap=.065;
+      const a=p[3],b=p[0],q1={x:a.x+(b.x-a.x)*(.53-gap),y:a.y+(b.y-a.y)*(.53-gap)},q2={x:a.x+(b.x-a.x)*(.53+gap),y:a.y+(b.y-a.y)*(.53+gap)};
+      ctx.beginPath();ctx.moveTo(q2.x,q2.y);ctx.lineTo(p[0].x,p[0].y);
+      ctx.lineTo(p[1].x,p[1].y);ctx.lineTo(p[2].x,p[2].y);ctx.lineTo(p[3].x,p[3].y);ctx.lineTo(q1.x,q1.y);ctx.stroke();
     }
     ctx.restore();
   }
