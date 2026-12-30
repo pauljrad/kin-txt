@@ -9,6 +9,14 @@ export function createAddLightField(root, reduced) {
   let started=0, lastFrame=0, entered=false, selection="", working=false, completeAt=-1e9;
   const camera={x:0,z:.05,pitch:.13,yaw:0};
   const target={...camera};
+  const cameraVelocity={x:0,z:0,pitch:0,yaw:0}, momentum={...cameraVelocity};
+  const limits={x:[-.85,.85],z:[-.43,.24],pitch:[-.11,.36],yaw:[-.43,.43]};
+  // Exact critically-damped spring, independent of frame rate. A release
+  // eases into a short deceleration rather than an abrupt stop.
+  function follow(value,velocity,goal,frequency,dt){
+    const distance=value-goal, b=velocity+frequency*distance, decay=Math.exp(-frequency*dt);
+    return [goal+(distance+b*dt)*decay,(velocity-frequency*b*dt)*decay];
+  }
   const point={x:-1000,y:-1000,last:0,energy:0};
   let gesture=null, queueStrike=null, lastHold=0, hitFrame=[], lastSound=0;
   const ripples=[];
@@ -39,15 +47,31 @@ export function createAddLightField(root, reduced) {
   }
   // Cache the optical falloff. Avoid per-lamp shadowBlur / allocation and
   // keep it light enough for iPhone's canvas renderer.
-  const halo=document.createElement("canvas");halo.width=halo.height=96;
-  const hc=halo.getContext("2d"), hg=hc.createRadialGradient(48,48,0,48,48,48);
-  hg.addColorStop(0,"rgba(255,254,250,.86)");hg.addColorStop(.18,"rgba(244,246,248,.40)");
-  hg.addColorStop(.4,"rgba(228,234,242,.13)");hg.addColorStop(1,"rgba(216,225,238,0)");
-  hc.fillStyle=hg;hc.fillRect(0,0,96,96);
-  const globe=document.createElement("canvas");globe.width=globe.height=96;
-  const bc=globe.getContext("2d"),bg=bc.createRadialGradient(36,30,1,47,48,48);
-  bg.addColorStop(0,"#ffffff");bg.addColorStop(.53,"#fcfdfb");bg.addColorStop(.84,"#e1e3e3");bg.addColorStop(1,"#b0b4b8");
-  bc.fillStyle=bg;bc.beginPath();bc.arc(48,48,46,0,Math.PI*2);bc.fill();
+  // High-resolution, pre-rendered optical textures: a tight luminous core,
+  // a soft bloom falloff, and a white glass envelope with an edge reflection.
+  // Cached sprites avoid costly live canvas filters on a phone.
+  const halo=document.createElement("canvas");halo.width=halo.height=192;
+  const hc=halo.getContext("2d"), hg=hc.createRadialGradient(96,96,0,96,96,96);
+  hg.addColorStop(0,"rgba(255,255,252,.96)");hg.addColorStop(.14,"rgba(249,250,248,.45)");
+  hg.addColorStop(.31,"rgba(236,238,240,.15)");hg.addColorStop(.57,"rgba(227,231,236,.038)");
+  hg.addColorStop(1,"rgba(216,225,238,0)");
+  hc.fillStyle=hg;hc.fillRect(0,0,192,192);
+  const globe=document.createElement("canvas");globe.width=globe.height=192;
+  const bc=globe.getContext("2d"),bg=bc.createRadialGradient(77,63,2,96,96,93);
+  bg.addColorStop(0,"#ffffff");bg.addColorStop(.57,"#fffefa");bg.addColorStop(.80,"#f2f3f2");
+  bg.addColorStop(.94,"#d5d8d9");bg.addColorStop(1,"#b5b7b9");
+  bc.fillStyle=bg;bc.beginPath();bc.arc(96,96,92,0,Math.PI*2);bc.fill();
+  const edge=bc.createRadialGradient(96,96,79,96,96,92);
+  edge.addColorStop(0,"rgba(255,255,255,0)");edge.addColorStop(.66,"rgba(255,255,255,.04)");edge.addColorStop(1,"rgba(255,255,255,.3)");
+  bc.fillStyle=edge;bc.beginPath();bc.arc(96,96,92,0,Math.PI*2);bc.fill();
+  const reflection=bc.createRadialGradient(65,51,0,65,51,43);
+  reflection.addColorStop(0,"rgba(255,255,255,.70)");reflection.addColorStop(1,"rgba(255,255,255,0)");
+  bc.fillStyle=reflection;bc.beginPath();bc.arc(65,51,43,0,Math.PI*2);bc.fill();
+  const bokeh=document.createElement("canvas");bokeh.width=bokeh.height=192;
+  const dc=bokeh.getContext("2d"),dg=dc.createRadialGradient(96,96,0,96,96,96);
+  dg.addColorStop(0,"rgba(255,255,253,.96)");dg.addColorStop(.67,"rgba(248,249,247,.93)");
+  dg.addColorStop(.86,"rgba(237,239,239,.71)");dg.addColorStop(1,"rgba(231,232,232,0)");
+  dc.fillStyle=dg;dc.fillRect(0,0,192,192);
 
   // Discrete, short glass-contact sound effects, not a soundtrack. Each
   // lamp has its own resonance; size/depth controls pitch and intensity, and
@@ -127,7 +151,8 @@ export function createAddLightField(root, reduced) {
     if(!validTarget(e)||gesture||!e.isPrimary||e.button!==0)return false;
     unlock();
     const t=performance.now();
-    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,started:t,lastX:e.clientX,lastY:e.clientY,travel:0,lastDragAt:t,lastDragTravel:0,directPlayed:false};
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,started:t,lastX:e.clientX,lastY:e.clientY,lastMove:t,travel:0,lastDragAt:t,lastDragTravel:0,directPlayed:false};
+    for(const key of Object.keys(momentum))momentum[key]=0;
     point.x=e.clientX;point.y=e.clientY;point.energy=1;point.last=t;
     queueStrike={x:e.clientX,y:e.clientY,kind:"tap",gesture};
     wave(e.clientX,e.clientY,t,1);
@@ -142,10 +167,14 @@ export function createAddLightField(root, reduced) {
     point.x=e.clientX;point.y=e.clientY;point.energy=1;point.last=t;
     if(!reduced){
       const w=Math.max(root.clientWidth,1), h=Math.max(root.clientHeight,1);
-      target.yaw=clamp(target.yaw-dx/w*.55,-.43,.43);
-      target.x=clamp(target.x-dx/w*.64,-.85,.85);
-      target.pitch=clamp(target.pitch+dy/h*.45,-.11,.36);
-      target.z=clamp(target.z+dy/h*.52,-.43,.24);
+      const delta={yaw:-dx/w*.49,x:-dx/w*.59,pitch:dy/h*.40,z:dy/h*.47};
+      const eventDt=clamp((t-gesture.lastMove)/1000,.012,.09);
+      for(const key of Object.keys(delta)){
+        target[key]=clamp(target[key]+delta[key],...limits[key]);
+        const speed=clamp(delta[key]/eventDt,-1.1,1.1);
+        momentum[key]=mix(momentum[key],speed,.37);
+      }
+      gesture.lastMove=t;
     }
     // Sweeping the forest is an optical interaction, not a row of piano keys.
     // At most one very soft contact every 650 ms, and only after genuine travel.
@@ -170,6 +199,8 @@ export function createAddLightField(root, reduced) {
     }else if(queueStrike?.gesture===gesture){
       queueStrike=null;
     }
+    const recentlyMoved=performance.now()-gesture.lastMove<115;
+    for(const key of Object.keys(momentum))momentum[key]=(!cancelled&&recentlyMoved&&gesture.travel>20&&!reduced)?momentum[key]*.42:0;
     gesture=null;point.last=performance.now();
     try{if(root.hasPointerCapture(e.pointerId))root.releasePointerCapture(e.pointerId)}catch{}
     return true;
@@ -179,6 +210,7 @@ export function createAddLightField(root, reduced) {
   function enter(){
     started=performance.now();lastFrame=0;entered=true;point.energy=0;ripples.length=0;queueStrike=null;gesture=null;
     Object.assign(camera,{x:0,z:.05,pitch:.13,yaw:0});Object.assign(target,camera);
+    for(const key of Object.keys(cameraVelocity)){cameraVelocity[key]=0;momentum[key]=0;}
     for(const strand of strands){strand.swayX=0;strand.swayZ=0;strand.vx=0;strand.vz=0;}
   }
   function leave(){
@@ -196,8 +228,10 @@ export function createAddLightField(root, reduced) {
   function draw(ctx,width,height,opacity,active){
     const now=performance.now(), dt=clamp(lastFrame?(now-lastFrame)/1000:1/60,.008,.045);lastFrame=now;
     const elapsed=reduced?2400:now-started;
-    const ease=1-Math.exp(-dt*8);
-    for(const key of ["x","z","pitch","yaw"])camera[key]=mix(camera[key],target[key],ease);
+    for(const key of ["x","z","pitch","yaw"]){
+      if(!gesture&&!reduced){target[key]=clamp(target[key]+momentum[key]*dt,...limits[key]);momentum[key]*=Math.exp(-dt*7.5);}
+      [camera[key],cameraVelocity[key]]=follow(camera[key],cameraVelocity[key],target[key],11.5,dt);
+    }
     // The viewpoint remains completely still throughout entry. The lamps
     // physically lower from their fixed ceiling anchors on extending cords.
     const cz=camera.z, cy=.08;
@@ -223,28 +257,38 @@ export function createAddLightField(root, reduced) {
       const delay=seed(strand.id*101+3)*270;
       const deploy=smooth((elapsed-delay)/1740);
       const top=proj(strand.x,strand.top,strand.z);
-      const mid=proj(strand.x+strand.swayX*.66*deploy,strand.top-strand.length*.66*deploy,strand.z+strand.swayZ*.66*deploy);
-      const bottom=proj(strand.x+strand.swayX*deploy,strand.top-strand.length*deploy,strand.z+strand.swayZ*deploy);
-      const local=mid?touchStrength*Math.exp(-((mid.x-point.x)**2+(mid.y-point.y)**2)/(width*width*.055)):0;
-      const push=(point.x-(mid?.x??point.x))/(width*.45);
-      const goalX=gesture?clamp(-push,-1,1)*local*.22:0;
-      const goalZ=gesture?local*.15:0;
-      const accel=38, damping=Math.exp(-dt*5);
-      strand.vx=(strand.vx+(goalX-strand.swayX)*accel*dt)*damping;
-      strand.vz=(strand.vz+(goalZ-strand.swayZ)*accel*dt)*damping;
-      strand.swayX+=strand.vx*dt;strand.swayZ+=strand.vz*dt;
+      const nominal=proj(strand.x+strand.swayX*.66*deploy,strand.top-strand.length*.66*deploy,strand.z+strand.swayZ*.66*deploy);
+      const local=nominal?touchStrength*Math.exp(-((nominal.x-point.x)**2+(nominal.y-point.y)**2)/(width*width*.049)):0;
+      const push=(point.x-(nominal?.x??point.x))/(width*.38);
+      // Pendulum response follows the cord's length (g/L), with a restrained
+      // impulse from a nearby gesture. Longer drops swing more leisurely.
+      const gravity=9.81/Math.max(.5,strand.length), damping=Math.exp(-dt*1.85);
+      const forceX=gesture?clamp(-push,-1,1)*local*2.15:0, forceZ=gesture?local*.98:0;
+      strand.vx=(strand.vx+(-gravity*strand.swayX+forceX)*dt)*damping;
+      strand.vz=(strand.vz+(-gravity*strand.swayZ+forceZ)*dt)*damping;
+      strand.swayX=clamp(strand.swayX+strand.vx*dt,-.32,.32);
+      strand.swayZ=clamp(strand.swayZ+strand.vz*dt,-.22,.24);
+      // The lamp canopy stays still while it descends. At rest there is a
+      // tiny amount of coherent air motion, never random per-frame jitter.
+      const breath=reduced?0:smooth((elapsed-2050)/900)*.013;
+      const wind=(Math.sin(now*.0011+strand.z*.43+strand.x*.64))*breath;
+      const sx=(strand.swayX+wind)*deploy, sz=(strand.swayZ+wind*.42)*deploy;
+      const cordLength=strand.length*deploy;
+      const drop=Math.sqrt(Math.max(0,cordLength*cordLength-sx*sx-sz*sz));
+      const mid=proj(strand.x+sx*.66,strand.top-drop*.66,strand.z+sz*.66);
+      const bottom=proj(strand.x+sx,strand.top-drop,strand.z+sz);
       if(top&&bottom&&Math.min(top.x,bottom.x)<width+35&&Math.max(top.x,bottom.x)>-35&&bottom.y>0)
         cables.push({top,bottom,mid,delay,depth:bottom.z});
       for(const lamp of strand.lamps){
         const hang=clamp((strand.top-lamp.y)/strand.length);
-        const light=proj(strand.x+strand.swayX*hang*deploy,strand.top-(strand.top-lamp.y)*deploy,strand.z+strand.swayZ*hang*deploy);
+        const light=proj(strand.x+sx*hang,strand.top-drop*hang,strand.z+sz*hang);
         if(!light)continue;
         const r=clamp(lamp.radius*light.scale,.55,width*.105);
         if(light.x+r*2 < -20||light.x-r*2>width+20||light.y+r<0||light.y-r>artBottom+60)continue;
         const ignite=smooth((elapsed-delay)/100);
         const tail=1-smooth((light.y-fadeStart)/(artBottom-fadeStart+25));
         if(ignite*tail<.025)continue;
-        const idle=(Math.sin(now/2170+lamp.phase)+1)*.5;
+        const idle=(Math.sin(now/2950+lamp.phase)*.5+.5);
         const group=selection?Math.exp(-Math.pow((light.x-(selection==="file"?width*.22:selection==="url"?width*.5:width*.78))/(width*.20),2))*.25:0;
         const scan=working?(.5+.5*Math.sin(now/330-light.z*3-hang*6))*.32:0;
         let contact=touchStrength*Math.exp(-((light.x-point.x)**2+(light.y-point.y)**2)/(width*width*.018));
@@ -259,7 +303,7 @@ export function createAddLightField(root, reduced) {
         const excitation=clamp(1-(now-lamp.excited)/700);
         const done=clamp(1-(now-completeAt)/1400)*(.5+.5*Math.sin(light.z*3+hang*7));
         const depth=clamp(1.8/light.z,.22,1);
-        const strength=clamp((.30+.48*depth+.14*idle+group+scan+.55*contact+.62*excitation+.4*done)*ignite*tail*opacity);
+        const strength=clamp((.34+.49*depth+.075*idle+group+scan+.52*contact+.62*excitation+.4*done)*ignite*tail*opacity);
         frame.push({...light,r,lamp,contact,strength,excitation,coverage:ignite*tail*opacity});
       }
     }
@@ -274,13 +318,18 @@ export function createAddLightField(root, reduced) {
       if(played&&strike.kind==="tap"&&strike.gesture)strike.gesture.directPlayed=true;
     }
     ctx.save();ctx.beginPath();ctx.rect(0,0,width,height);ctx.clip();
+    // Minute reflected light behind the far curtains provides an optical
+    // sense of volume without introducing a visible scenery/background layer.
+    const roomGlow=ctx.createRadialGradient(width*.52,height*.27,0,width*.52,height*.27,width*.91);
+    roomGlow.addColorStop(0,"rgba(82,87,92,.075)");roomGlow.addColorStop(.56,"rgba(40,45,51,.032)");roomGlow.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=roomGlow;ctx.globalAlpha=opacity*smooth(elapsed/900);ctx.fillRect(0,0,width,artBottom);
     for(const cable of cables){
       const a=cable.top,b=cable.bottom;
       const appear=smooth((elapsed-cable.delay)/620);
       if(!appear)continue;
       const fade=1-smooth((Math.min(b.y,artBottom)-fadeStart)/(artBottom-fadeStart+30));
-      ctx.globalAlpha=opacity*appear*(.10+clamp(1/cable.depth,.16,1)*.18)*Math.max(.2,fade);
-      ctx.strokeStyle="#bcbfc2";ctx.lineWidth=clamp(a.scale*.0014,.30,1.5);
+      ctx.globalAlpha=opacity*appear*(.12+clamp(1/cable.depth,.16,1)*.22)*Math.max(.2,fade);
+      ctx.strokeStyle="#abb1b6";ctx.lineWidth=clamp(a.scale*.0015,.30,1.45);
       ctx.beginPath();ctx.moveTo(a.x,a.y);
       if(cable.mid)ctx.quadraticCurveTo(cable.mid.x,cable.mid.y,b.x,b.y);
       else ctx.lineTo(b.x,b.y);
@@ -290,20 +339,37 @@ export function createAddLightField(root, reduced) {
       const strength=v.strength;
       if(strength<.02)continue;
       const r=v.r*(1+.09*v.contact+.06*v.excitation);
-      if(r>1.25){
-        const haloR=r*(3.2+v.contact*1.3+v.excitation*.8);
-        ctx.globalAlpha=strength*(r>6?.72:.55)+v.contact*.08;
+      if(r>1.05){
+        // Screen blending yields an optical light spill rather than a flat
+        // grey aura. Attenuate distant blooms to retain fine spatial detail.
+        const haloR=r*(2.7+v.contact*1.5+v.excitation*.7)+1.2;
+        ctx.globalCompositeOperation="screen";
+        ctx.globalAlpha=clamp(strength*(r>6?.72:.42)+v.contact*.09);
         ctx.drawImage(halo,v.x-haloR,v.y-haloR,haloR*2,haloR*2);
+        ctx.globalCompositeOperation="source-over";
       }
       ctx.globalAlpha=strength;
       if(r>3.4){
-        // Near bulbs occlude the lamps behind them, rather than being
-        // translucent circles. The cached halo remains additive around them.
-        ctx.globalAlpha=v.coverage;ctx.fillStyle="#050505";
-        ctx.beginPath();ctx.arc(v.x,v.y,r*.97,0,Math.PI*2);ctx.fill();
-        ctx.globalAlpha=Math.min(v.coverage,strength*1.18);ctx.drawImage(globe,v.x-r,v.y-r,r*2,r*2);
+        const close=v.z<.56;
+        // A tiny, restrained hanging collar connects the physical cable to
+        // the glass, while close foreground bulbs soften like a real lens.
+        if(r>6.5&&!close){
+          ctx.globalAlpha=v.coverage*.68;ctx.fillStyle="#70767a";
+          ctx.fillRect(v.x-r*.115,v.y-r*1.10,r*.23,r*.24);
+          ctx.fillStyle="#cdd0cf";ctx.fillRect(v.x-r*.09,v.y-r*1.10,r*.045,r*.20);
+        }
+        ctx.globalAlpha=v.coverage*(close?.87:1);ctx.fillStyle="#08090a";
+        ctx.beginPath();ctx.arc(v.x,v.y,r*(close?.84:.964),0,Math.PI*2);ctx.fill();
+        ctx.globalAlpha=Math.min(v.coverage,strength*1.24);
+        ctx.drawImage(close?bokeh:globe,v.x-r,v.y-r,r*2,r*2);
+        // Luminous, not plastic: a small secondary spill across the white
+        // surface when the bulb is brushed or struck.
+        if(v.contact>.12){
+          const gl=r*1.65;ctx.globalCompositeOperation="screen";ctx.globalAlpha=v.contact*.18*v.coverage;
+          ctx.drawImage(halo,v.x-gl,v.y-gl,gl*2,gl*2);ctx.globalCompositeOperation="source-over";
+        }
       }
-      else {ctx.fillStyle="#eeefed";ctx.beginPath();ctx.arc(v.x,v.y,r,0,Math.PI*2);ctx.fill()}
+      else {ctx.fillStyle="#f5f5f1";ctx.beginPath();ctx.arc(v.x,v.y,r,0,Math.PI*2);ctx.fill()}
       if(v.excitation>.02){
         ctx.strokeStyle="#fffefa";ctx.globalAlpha=v.excitation*.45*opacity;ctx.lineWidth=.9;
         ctx.beginPath();ctx.arc(v.x,v.y,r*(1.2+(1-v.excitation)*1.8)+3,0,Math.PI*2);ctx.stroke();
