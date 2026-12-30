@@ -226,7 +226,7 @@ export function createAddLightField(root, reduced) {
   }
   const status=phase=>{working=phase==="loading";if(phase==="ready"){completeAt=performance.now();if(entered)wave(root.clientWidth*.5,root.clientHeight*.33,completeAt,.95)}};
   function draw(ctx,width,height,opacity,active){
-    const now=performance.now(), dt=clamp(lastFrame?(now-lastFrame)/1000:1/60,.008,.045);lastFrame=now;
+    const now=performance.now(), dt=clamp(lastFrame?(now-lastFrame)/1000:1/60,.008,.075);lastFrame=now;
     const elapsed=reduced?2400:now-started;
     for(const key of ["x","z","pitch","yaw"]){
       if(!gesture&&!reduced){target[key]=clamp(target[key]+momentum[key]*dt,...limits[key]);momentum[key]*=Math.exp(-dt*7.5);}
@@ -279,6 +279,12 @@ export function createAddLightField(root, reduced) {
       const bottom=proj(strand.x+sx,strand.top-drop,strand.z+sz);
       if(top&&bottom&&Math.min(top.x,bottom.x)<width+35&&Math.max(top.x,bottom.x)>-35&&bottom.y>0)
         cables.push({top,bottom,mid,delay,depth:bottom.z});
+      // A deployed cord is a straight segment in world space. If all of
+      // its projected points are beyond the overscan margin, its bulbs are
+      // also outside the view. Save the projection and sorting work.
+      const margin=width*.22+36;
+      if(top&&mid&&bottom&&(Math.min(top.x,mid.x,bottom.x)>width+margin||
+         Math.max(top.x,mid.x,bottom.x)<-margin||Math.min(top.y,mid.y,bottom.y)>artBottom+margin))continue;
       for(const lamp of strand.lamps){
         const hang=clamp((strand.top-lamp.y)/strand.length);
         const light=proj(strand.x+sx*hang,strand.top-drop*hang,strand.z+sz*hang);
@@ -335,19 +341,21 @@ export function createAddLightField(root, reduced) {
       else ctx.lineTo(b.x,b.y);
       ctx.stroke();
     }
+    // One batched optical bloom layer, then opaque glass from far to near.
+    // This avoids changing canvas compositing state for every single light.
+    ctx.globalCompositeOperation="screen";
+    for(const v of frame){
+      const strength=v.strength, r=v.r*(1+.09*v.contact+.06*v.excitation);
+      if(strength<.02||r<=1.05)continue;
+      const haloR=r*(2.7+v.contact*1.5+v.excitation*.7)+1.2;
+      ctx.globalAlpha=clamp(strength*(r>6?.72:.42)+v.contact*.09);
+      ctx.drawImage(halo,v.x-haloR,v.y-haloR,haloR*2,haloR*2);
+    }
+    ctx.globalCompositeOperation="source-over";
     for(const v of frame){
       const strength=v.strength;
       if(strength<.02)continue;
       const r=v.r*(1+.09*v.contact+.06*v.excitation);
-      if(r>1.05){
-        // Screen blending yields an optical light spill rather than a flat
-        // grey aura. Attenuate distant blooms to retain fine spatial detail.
-        const haloR=r*(2.7+v.contact*1.5+v.excitation*.7)+1.2;
-        ctx.globalCompositeOperation="screen";
-        ctx.globalAlpha=clamp(strength*(r>6?.72:.42)+v.contact*.09);
-        ctx.drawImage(halo,v.x-haloR,v.y-haloR,haloR*2,haloR*2);
-        ctx.globalCompositeOperation="source-over";
-      }
       ctx.globalAlpha=strength;
       if(r>3.4){
         const close=v.z<.56;
